@@ -1,39 +1,29 @@
 #pragma once
-
 #include "Hall.hpp"
+#include <optional>
 
-#include <memory>
-#include <string>
-#include <vector>
-
-class Exhibit;
-
-class Museum
-{
+class Museum {
+    static int lastId_;
+    int id_;
+    std::string name_, description_;
+    std::vector<std::shared_ptr<BaseExhibit>> exhibits_;
+    std::vector<std::unique_ptr<Hall>> halls_;
+    std::optional<std::size_t> FindHall(int id) const;
+    std::optional<std::size_t> FindPlacement(int exhibitId) const;
 public:
-    Museum(std::string name, std::string description,
-           std::string hallName, std::string hallDescription);
-    ~Museum();
-
+    Museum(std::string name, std::string description);
     Museum(const Museum&) = delete;
     Museum& operator=(const Museum&) = delete;
-
+    ~Museum();
     int GetId() const;
-    void ShowHall() const;
-    bool RegisterExhibit(const std::shared_ptr<Exhibit>& exhibit);
-    bool PlaceExhibit(const std::shared_ptr<Exhibit>& exhibit);
-    bool DisplayExhibit(const std::shared_ptr<Exhibit>& exhibit);
-    bool ArchiveExhibit(const std::shared_ptr<Exhibit>& exhibit);
     void ShowCatalog() const;
-
-private:
-    static int GenerateId();
-    bool CheckMembership(const std::shared_ptr<Exhibit>& exhibit) const;
-
-    int id_;
-    std::string name_;
-    std::string description_;
-    // Зал уничтожается раньше каталога, поэтому его наблюдатели ещё действительны.
-    std::vector<std::shared_ptr<Exhibit>> exhibits_;
-    Hall hall_;
+    int AddHall(const std::string& name, const std::string& description);
+    bool RegisterExhibit(const std::shared_ptr<BaseExhibit>& exhibit);
+    std::shared_ptr<BaseExhibit> FindExhibit(int id) const;
+    bool PlaceExhibit(int exhibitId, int hallId);
+    bool MoveExhibit(int exhibitId, int hallId);
+    bool DisplayExhibit(int exhibitId);
+    bool ArchiveExhibit(int exhibitId);
+    void ShowHall(int hallId) const;
 };
+

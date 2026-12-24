@@ -1,103 +1,41 @@
 #include "Hall.hpp"
-
-#include "Exhibit.hpp"
-
 #include <algorithm>
 #include <iostream>
 #include <utility>
 
-int Hall::GenerateId()
-{
-    static int nextId = 1;
-    return nextId++;
-}
-
+int Hall::lastId_ = 0;
 Hall::Hall(std::string name, std::string description)
-    : id_(GenerateId()), name_(std::move(name)), description_(std::move(description))
-{
-    std::cout << "Создан зал #" << id_ << " «" << name_ << "»\n";
+    : id_(++lastId_), name_(std::move(name)), description_(std::move(description)) {
+    std::cout << "Hall: " << name_ << '\n';
 }
-
-Hall::~Hall()
-{
-    for (const auto& observer : exhibits_)
-    {
-        if (auto exhibit = observer.lock())
-        {
-            if (exhibit->IsAvailable())
-            {
-                exhibit->Archive();
-            }
-            exhibit->hallId_ = 0;
-            exhibit->hallName_.clear();
-        }
-    }
-    std::cout << "Уничтожен зал #" << id_ << " «" << name_ << "»\n";
-}
-
-int Hall::GetId() const
-{
-    return id_;
-}
-
-std::string Hall::GetName() const
-{
-    return name_;
-}
-
-bool Hall::ContainsExhibit(const std::shared_ptr<Exhibit>& exhibit) const
-{
-    return exhibit && exhibit->hallId_ == id_;
-}
-
-bool Hall::AddExhibit(const std::shared_ptr<Exhibit>& exhibit)
-{
-    if (!exhibit || exhibit->hallId_ != 0 || exhibit->GetStatus() == ExhibitStatus::Archived)
-    {
-        std::cout << "Отказ: экспонат отсутствует, уже размещён или архивирован.\n";
-        return false;
-    }
-    auto hallName = name_;
-    exhibits_.push_back(exhibit);
-    exhibit->hallName_ = std::move(hallName);
-    exhibit->hallId_ = id_;
-    std::cout << "Размещён экспонат «" << exhibit->GetTitle() << "» в зале «" << name_ << "»\n";
-    return true;
-}
-
-bool Hall::RemoveExhibit(const std::shared_ptr<Exhibit>& exhibit)
-{
-    if (!ContainsExhibit(exhibit) || exhibit->IsAvailable())
-    {
-        std::cout << "Отказ: экспонат отсутствует в зале или ещё выставлен.\n";
-        return false;
-    }
-
-    const auto position = std::find_if(exhibits_.begin(), exhibits_.end(),
-        [&exhibit](const auto& observer) { return observer.lock() == exhibit; });
-    if (position == exhibits_.end())
-    {
-        return false;
-    }
-
-    exhibits_.erase(position);
-    exhibit->hallId_ = 0;
-    exhibit->hallName_.clear();
-    return true;
-}
-
-void Hall::ShowExhibits() const
-{
-    std::cout << "Зал «" << name_ << "»: " << description_ << '\n';
-    if (exhibits_.empty())
-    {
-        std::cout << "  Зал пуст.\n";
-    }
-    for (const auto& observer : exhibits_)
-    {
-        if (auto exhibit = observer.lock())
-        {
-            exhibit->Describe();
-        }
+Hall::~Hall() { std::cout << "~Hall: " << name_ << '\n'; }
+int Hall::GetId() const { return id_; }
+const std::string& Hall::GetName() const { return name_; }
+void Hall::AddExhibit(const std::shared_ptr<BaseExhibit>& exhibit) { exhibits_.push_back(exhibit); }
+void Hall::RemoveExhibit(int id) {
+    for (auto it = exhibits_.begin(); it != exhibits_.end();) {
+        const auto exhibit = it->lock();
+        if (!exhibit || exhibit->GetId() == id)
+            it = exhibits_.erase(it);
+        else
+            ++it;
     }
 }
+bool Hall::ContainsExhibit(int id) const {
+    for (const auto& weak : exhibits_)
+        if (const auto exhibit = weak.lock(); exhibit && exhibit->GetId() == id) return true;
+    return false;
+}
+std::vector<std::shared_ptr<BaseExhibit>> Hall::GetExhibits() const {
+    std::vector<std::shared_ptr<BaseExhibit>> result;
+    for (const auto& weak : exhibits_)
+        if (auto exhibit = weak.lock()) result.push_back(std::move(exhibit));
+    return result;
+}
+std::vector<std::shared_ptr<BaseExhibit>> Hall::GetDisplayedExhibits() const {
+    std::vector<std::shared_ptr<BaseExhibit>> result;
+    for (const auto& exhibit : GetExhibits())
+        if (exhibit->IsAvailable()) result.push_back(exhibit);
+    return result;
+}
+

@@ -1,13 +1,13 @@
 @echo off
 setlocal
-pushd "%~dp0"
 call "C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Auxiliary\Build\vcvars64.bat"
-if errorlevel 1 goto failure
+if errorlevel 1 exit /b 1
+pushd "%~dp0.."
 if not exist build mkdir build
-cl /nologo /std:c++20 /EHsc /utf-8 /W4 /Fo"build\\" /Fe"build\museum.exe" main.cpp Museum.cpp Hall.cpp Exhibit.cpp
-if errorlevel 1 goto failure
+pushd build
+cl /nologo /std:c++20 /EHsc /utf-8 /W4 /Fe:museum.exe ..\cpp\*.cpp
+set "result=%errorlevel%"
 popd
-exit /b 0
-:failure
 popd
-exit /b 1
+exit /b %result%
+

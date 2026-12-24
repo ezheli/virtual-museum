@@ -1,35 +1,25 @@
 #pragma once
-
-#include <memory>
-#include <string>
+#include "BaseExhibit.hpp"
 #include <vector>
 
-class Exhibit;
 class Museum;
-
-class Hall
-{
+class Hall {
+    friend class Museum;
+    static int lastId_;
+    int id_;
+    std::string name_, description_;
+    std::vector<std::weak_ptr<BaseExhibit>> exhibits_;
+    void AddExhibit(const std::shared_ptr<BaseExhibit>& exhibit);
+    void RemoveExhibit(int id);
 public:
-    ~Hall();
-
+    Hall(std::string name, std::string description);
     Hall(const Hall&) = delete;
     Hall& operator=(const Hall&) = delete;
-
+    ~Hall();
     int GetId() const;
-    std::string GetName() const;
-    bool ContainsExhibit(const std::shared_ptr<Exhibit>& exhibit) const;
-    void ShowExhibits() const;
-
-private:
-    friend class Museum;
-
-    Hall(std::string name, std::string description);
-    static int GenerateId();
-    bool AddExhibit(const std::shared_ptr<Exhibit>& exhibit);
-    bool RemoveExhibit(const std::shared_ptr<Exhibit>& exhibit);
-
-    int id_;
-    std::string name_;
-    std::string description_;
-    std::vector<std::weak_ptr<Exhibit>> exhibits_;
+    const std::string& GetName() const;
+    bool ContainsExhibit(int id) const;
+    std::vector<std::shared_ptr<BaseExhibit>> GetExhibits() const;
+    std::vector<std::shared_ptr<BaseExhibit>> GetDisplayedExhibits() const;
 };
+
