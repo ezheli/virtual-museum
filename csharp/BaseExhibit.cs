@@ -1,6 +1,6 @@
 namespace VirtualMuseum;
 
-public abstract class BaseExhibit
+public abstract class BaseExhibit : IComparable<BaseExhibit>, IComparable
 {
     private static int lastId;
     private ExhibitMaterial material;
@@ -24,7 +24,7 @@ public abstract class BaseExhibit
         Author = author;
         CreationPeriod = period;
         RecommendedDuration = duration;
-        this.material = material;
+        this.material = material ?? throw new MuseumException("Материал не задан.");
         Console.WriteLine($"BaseExhibit: конструктор с параметрами #{Id}");
     }
 
@@ -39,21 +39,24 @@ public abstract class BaseExhibit
 
     internal bool Register(int museumId)
     {
-        if (this.museumId != 0 || Status != ExhibitStatus.Created) return false;
+        if (this.museumId != 0 || Status != ExhibitStatus.Created)
+            throw new MuseumException("Регистрация невозможна: экспонат уже принадлежит музею или не создан.");
         this.museumId = museumId;
         return true;
     }
 
     internal bool Display(int museumId)
     {
-        if (this.museumId != museumId || Status != ExhibitStatus.Created) return false;
+        if (this.museumId != museumId || Status != ExhibitStatus.Created)
+            throw new MuseumException("Экспонат уже выставлен, архивирован или чужой.");
         Status = ExhibitStatus.Displayed;
         return true;
     }
 
     internal bool Archive(int museumId)
     {
-        if (this.museumId != museumId || Status != ExhibitStatus.Displayed) return false;
+        if (this.museumId != museumId || Status != ExhibitStatus.Displayed)
+            throw new MuseumException("Архивировать можно только выставленный экспонат музея.");
         Status = ExhibitStatus.Archived;
         return true;
     }
@@ -62,7 +65,7 @@ public abstract class BaseExhibit
 
     public bool Present()
     {
-        if (!IsAvailable) return false;
+        if (!IsAvailable) throw new MuseumException("Экспонат недоступен для просмотра.");
         PresentMaterial();
         return true;
     }
@@ -72,6 +75,22 @@ public abstract class BaseExhibit
     protected abstract void PresentMaterial();
     protected string DescribeCommon() =>
         $"#{Id} {Title} / {Author} ({CreationPeriod}); {Description}; {RecommendedDuration.Seconds} сек.";
+    public string TypeLabel() => "BaseExhibit";
+
+    public int CompareTo(BaseExhibit? other)
+    {
+        if (other is null) return 1;
+        int result = string.CompareOrdinal(Title, other.Title);
+        return result != 0 ? result : Id.CompareTo(other.Id);
+    }
+
+    int IComparable.CompareTo(object? obj) => obj switch
+    {
+        null => 1,
+        BaseExhibit other => CompareTo(other),
+        _ => throw new ArgumentException("Ожидается экспонат.", nameof(obj))
+    };
+
     public virtual string Describe() => DescribeCommon();
     public abstract BaseExhibit Clone();
 

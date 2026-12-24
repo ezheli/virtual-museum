@@ -6,13 +6,13 @@ public struct ViewingDuration
 
     public ViewingDuration(int seconds)
     {
-        ArgumentOutOfRangeException.ThrowIfNegative(seconds);
+        if (seconds < 0) throw new MuseumException("Длительность не может быть отрицательной.");
         Seconds = seconds;
     }
 
     public void Extend(int seconds)
     {
-        ArgumentOutOfRangeException.ThrowIfNegative(seconds);
+        if (seconds < 0) throw new MuseumException("Длительность не может быть отрицательной.");
         Seconds = checked(Seconds + seconds);
     }
 

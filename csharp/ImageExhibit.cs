@@ -1,6 +1,6 @@
 namespace VirtualMuseum;
 
-public sealed class ImageExhibit : BaseExhibit
+public sealed class ImageExhibit : BaseExhibit, IPreviewable
 {
     private readonly int width, height, maxZoom;
 
@@ -14,9 +14,11 @@ public sealed class ImageExhibit : BaseExhibit
         ViewingDuration duration, ExhibitMaterial material, int width, int height, int maxZoom)
         : base(title, description, author, period, duration, material)
     {
-        this.width = Math.Max(1, width);
-        this.height = Math.Max(1, height);
-        this.maxZoom = Math.Max(100, maxZoom);
+        if (width <= 0 || height <= 0 || maxZoom < 100)
+            throw new MuseumException("Недопустимые размеры или максимальный масштаб изображения.");
+        this.width = width;
+        this.height = height;
+        this.maxZoom = maxZoom;
         Console.WriteLine("ImageExhibit: конструктор с параметрами");
     }
 
@@ -28,13 +30,21 @@ public sealed class ImageExhibit : BaseExhibit
         Console.WriteLine("ImageExhibit: копирование");
     }
 
+    public new string TypeLabel() => "ImageExhibit";
+    public void Preview()
+    {
+        if (!IsAvailable) throw new MuseumException("Предпросмотр недоступен.");
+        Console.WriteLine($"Предпросмотр изображения: {Title}");
+    }
+
     public override string Describe() => base.Describe() + $"; изображение {width}x{height}";
     protected override void PresentMaterial() => Console.WriteLine($"Изображение: {Title} / {Caption}");
     public override BaseExhibit Clone() => new ImageExhibit(this);
 
     public bool Zoom(int percent)
     {
-        if (!IsAvailable || percent < 100 || percent > maxZoom) return false;
+        if (!IsAvailable || percent < 100 || percent > maxZoom)
+            throw new MuseumException("Недоступный экспонат или недопустимый масштаб.");
         Console.WriteLine($"Увеличение: {percent}%");
         return true;
     }
