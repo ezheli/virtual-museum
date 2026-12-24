@@ -76,3 +76,9 @@ std::string BaseExhibit::DescribeCommon() const {
         + "; " + std::to_string(GetRecommendedDuration()) + " сек.";
 }
 std::string BaseExhibit::Describe() const { return DescribeCommon(); }
+
+
+
+std::ostream& operator<<(std::ostream& out, const BaseExhibit& exhibit) {
+    return out << exhibit.Describe();
+}

@@ -2,6 +2,7 @@
 #include "ExhibitMaterial.hpp"
 #include "ViewingDuration.hpp"
 #include <memory>
+#include <iosfwd>
 #include <string>
 
 enum class ExhibitStatus { Created, Displayed, Archived };
@@ -52,3 +53,5 @@ public:
     virtual std::unique_ptr<BaseExhibit> ShallowClone() const = 0;
 };
 
+
+std::ostream& operator<<(std::ostream& out, const BaseExhibit& exhibit);

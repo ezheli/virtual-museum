@@ -23,6 +23,7 @@ public:
     int AddHall(const std::string& name, const std::string& description);
     bool RegisterExhibit(const std::shared_ptr<BaseExhibit>& exhibit);
     std::shared_ptr<BaseExhibit> FindExhibit(int id) const;
+    std::shared_ptr<BaseExhibit> FindExhibit(const std::string& title) const;
     bool PlaceExhibit(int exhibitId, int hallId);
     bool MoveExhibit(int exhibitId, int hallId);
     bool DisplayExhibit(int exhibitId);

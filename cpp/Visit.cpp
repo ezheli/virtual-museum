@@ -50,9 +50,10 @@ std::shared_ptr<BaseExhibit> TourRoute::GetExhibitAt(std::size_t position) const
     return exhibit;
 }
 int TourRoute::GetEstimatedDuration() const {
-    int seconds = 0;
-    for (std::size_t i = 0; i < exhibits_.size(); ++i) seconds += GetExhibitAt(i)->GetRecommendedDuration();
-    return seconds;
+    ViewingDuration total;
+    for (std::size_t i = 0; i < exhibits_.size(); ++i)
+        total += ViewingDuration(GetExhibitAt(i)->GetRecommendedDuration());
+    return total.GetSeconds();
 }
 void TourRoute::Publish() {
     RequireDraft();

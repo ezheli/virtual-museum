@@ -19,7 +19,7 @@ int Museum::GetId() const { return id_; }
 void Museum::ShowCatalog() const {
     std::cout << "Каталог музея:\n";
     for (const auto& exhibit : exhibits_)
-        std::cout << exhibit->Describe() << '\n';
+        std::cout << *exhibit << '\n';
 }
 int Museum::AddHall(const std::string& name, const std::string& description) {
     auto hall = std::make_unique<Hall>(name, description);
@@ -37,6 +37,11 @@ bool Museum::RegisterExhibit(const std::shared_ptr<BaseExhibit>& exhibit) {
 std::shared_ptr<BaseExhibit> Museum::FindExhibit(int id) const {
     for (const auto& exhibit : exhibits_)
         if (exhibit->GetId() == id) return exhibit;
+    return {};
+}
+std::shared_ptr<BaseExhibit> Museum::FindExhibit(const std::string& title) const {
+    for (const auto& exhibit : exhibits_)
+        if (exhibit->GetTitle() == title) return exhibit;
     return {};
 }
 std::optional<std::size_t> Museum::FindHall(int id) const {
