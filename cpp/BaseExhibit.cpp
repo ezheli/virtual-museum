@@ -1,3 +1,4 @@
+#include "Diagnostics.hpp"
 #include "BaseExhibit.hpp"
 #include "MuseumException.hpp"
 #include <algorithm>
@@ -10,7 +11,7 @@ int BaseExhibit::GenerateId() { return ++lastId_; }
 BaseExhibit::BaseExhibit()
     : BaseExhibit("Без названия", "", "Неизвестен", "Неизвестен", 60,
                   std::make_shared<ExhibitMaterial>("material", "Описание")) {
-    std::cout << "BaseExhibit: конструктор по умолчанию\n";
+    if (traceLifetime) std::cout << "BaseExhibit: конструктор по умолчанию\n";
 }
 
 BaseExhibit::BaseExhibit(std::string title, std::string description, std::string author,
@@ -20,7 +21,7 @@ BaseExhibit::BaseExhibit(std::string title, std::string description, std::string
         std::move(creationPeriod), ViewingDuration(duration),
         std::move(material)})) {
     if (!data_->material) throw MuseumException("Материал не задан.");
-    std::cout << "BaseExhibit: конструктор с параметрами #" << id_ << '\n';
+    if (traceLifetime) std::cout << "BaseExhibit: конструктор с параметрами #" << id_ << '\n';
 }
 BaseExhibit::Data BaseExhibit::CopyData(const Data& data) {
     return {data.title, data.description, data.author, data.creationPeriod,
@@ -28,11 +29,11 @@ BaseExhibit::Data BaseExhibit::CopyData(const Data& data) {
 }
 BaseExhibit::BaseExhibit(const BaseExhibit& other)
     : id_(GenerateId()), data_(std::make_shared<Data>(CopyData(*other.data_))) {
-    std::cout << "BaseExhibit: копирование #" << other.id_ << " -> #" << id_ << '\n';
+    if (traceLifetime) std::cout << "BaseExhibit: копирование #" << other.id_ << " -> #" << id_ << '\n';
 }
 BaseExhibit::BaseExhibit(BaseExhibit&& other) noexcept
     : id_(GenerateId()), data_(other.data_) {
-    std::cout << "BaseExhibit: перемещение #" << other.id_ << " -> #" << id_ << '\n';
+    if (traceLifetime) std::cout << "BaseExhibit: перемещение #" << other.id_ << " -> #" << id_ << '\n';
 }
 BaseExhibit& BaseExhibit::operator=(const BaseExhibit& other) {
     if (this != &other) data_ = std::make_shared<Data>(CopyData(*other.data_));
@@ -42,7 +43,7 @@ BaseExhibit& BaseExhibit::operator=(BaseExhibit&& other) noexcept {
     if (this != &other) data_ = other.data_;
     return *this;
 }
-BaseExhibit::~BaseExhibit() noexcept { std::cout << "~BaseExhibit #" << id_ << '\n'; }
+BaseExhibit::~BaseExhibit() noexcept { if (traceLifetime) std::cout << "~BaseExhibit #" << id_ << '\n'; }
 void BaseExhibit::ShareMaterialWith(const BaseExhibit& other) { data_->material = other.data_->material; }
 int BaseExhibit::GetId() const { return id_; }
 const std::string& BaseExhibit::GetTitle() const { return data_->title; }

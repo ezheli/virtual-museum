@@ -25,6 +25,8 @@ public:
     TourRoute(const TourRoute&) = delete;
     TourRoute& operator=(const TourRoute&) = delete;
     int GetId() const noexcept { return id_; }
+    const std::string& GetName() const { return name_; }
+    const std::string& GetDescription() const { return description_; }
     RouteStatus GetStatus() const noexcept { return status_; }
     bool ContainsExhibit(int id) const;
     void RemoveExhibit(int id);
@@ -86,6 +88,8 @@ class FreeVisit final : public BaseVisit {
     void CheckFinish() const override {}
 public:
     FreeVisit(Museum& museum, int visitorId);
+    std::optional<int> GetCurrentHall() const { return currentHallId_; }
+    std::shared_ptr<BaseExhibit> GetAvailableExhibit(int id) const;
     bool EnterHall(int hallId);
     std::vector<std::shared_ptr<BaseExhibit>> GetAvailableExhibits() const;
     std::shared_ptr<BaseExhibit> GetRecommendedExhibit() const;
@@ -117,6 +121,10 @@ public:
     Visitor(const Visitor&) = delete;
     Visitor& operator=(const Visitor&) = delete;
     int GetId() const noexcept { return id_; }
+    const std::string& GetName() const { return name_; }
+    BaseVisit* GetActiveVisit() noexcept {
+        return HasActiveVisit() ? visits_.back().get() : nullptr;
+    }
     const BaseVisit* GetActiveVisit() const noexcept;
     bool HasActiveVisit() const noexcept { return GetActiveVisit() != nullptr; }
     std::vector<const BaseVisit*> GetVisitHistory() const;

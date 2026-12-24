@@ -1,3 +1,4 @@
+#include "Diagnostics.hpp"
 #include "AudioExhibit.hpp"
 #include "MuseumException.hpp"
 #include <algorithm>
@@ -12,19 +13,19 @@ AudioExhibit::AudioExhibit(std::string title, std::string description, std::stri
       audioLength_(audioLength), narrator_(std::make_shared<const std::string>(std::move(narrator))) {
     if (audioLength <= 0 || duration < audioLength)
         throw MuseumException("Недопустимая длительность аудиозаписи или осмотра.");
-    std::cout << "AudioExhibit: конструктор с параметрами\n";
+    if (traceLifetime) std::cout << "AudioExhibit: конструктор с параметрами\n";
 }
 AudioExhibit::AudioExhibit(const AudioExhibit& other)
     : BaseExhibit(other), audioLength_(other.audioLength_), narrator_(other.narrator_) {
-    std::cout << "AudioExhibit: копирование\n";
+    if (traceLifetime) std::cout << "AudioExhibit: копирование\n";
 }
 AudioExhibit::AudioExhibit(AudioExhibit&& other) noexcept
     : BaseExhibit(std::move(other)), audioLength_(other.audioLength_), narrator_(other.narrator_) {
-    std::cout << "AudioExhibit: перемещение\n";
+    if (traceLifetime) std::cout << "AudioExhibit: перемещение\n";
 }
-AudioExhibit::~AudioExhibit() noexcept { std::cout << "~AudioExhibit\n"; }
+AudioExhibit::~AudioExhibit() noexcept { if (traceLifetime) std::cout << "~AudioExhibit\n"; }
 std::string AudioExhibit::Describe() const {
-    return "Аудио: " + GetTitle() + "; диктор " + *narrator_ + "; " + std::to_string(audioLength_) + " сек.";
+    return DescribeCommon() + "; аудио" + "; диктор " + *narrator_ + "; " + std::to_string(audioLength_) + " сек.";
 }
 void AudioExhibit::Preview() const {
     if (!IsAvailable()) throw MuseumException("Предпросмотр недоступен.");

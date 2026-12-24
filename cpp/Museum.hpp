@@ -24,6 +24,9 @@ public:
     Museum& operator=(const Museum&) = delete;
     ~Museum() noexcept;
     int GetId() const;
+    std::vector<const Hall*> GetHalls() const;
+    std::vector<const TourRoute*> GetRoutes() const;
+    std::vector<const Visitor*> GetVisitors() const;
     void ShowCatalog() const;
     int AddHall(const std::string& name, const std::string& description);
     bool RegisterExhibit(const std::shared_ptr<BaseExhibit>& exhibit);

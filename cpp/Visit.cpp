@@ -25,6 +25,8 @@ bool TourRoute::ContainsExhibit(int id) const {
 void TourRoute::AddExhibit(const std::shared_ptr<BaseExhibit>& exhibit) {
     RequireDraft();
     if (!exhibit || ContainsExhibit(exhibit->GetId())) throw MuseumException("Экспонат отсутствует или уже в маршруте.");
+    // Keep every draft representable by ViewingDuration.
+    (void)(ViewingDuration(GetEstimatedDuration()) + ViewingDuration(exhibit->GetRecommendedDuration()));
     exhibits_.push_back(exhibit);
 }
 void TourRoute::RemoveExhibit(int id) {
@@ -131,6 +133,13 @@ std::vector<std::shared_ptr<BaseExhibit>> FreeVisit::GetAvailableExhibits() cons
     RequireActive();
     if (!currentHallId_) return {};
     return GetMuseum().GetHall(*currentHallId_).GetDisplayedExhibits();
+}
+std::shared_ptr<BaseExhibit> FreeVisit::GetAvailableExhibit(int id) const {
+    RequireActive();
+    CheckView(id);
+    auto e = GetMuseum().FindExhibit(id);
+    if (!e || !e->IsAvailable()) throw MuseumException("Экспонат недоступен для просмотра.");
+    return e;
 }
 void FreeVisit::CheckView(int exhibitId) const {
     if (!currentHallId_ || !GetMuseum().GetHall(*currentHallId_).ContainsExhibit(exhibitId))

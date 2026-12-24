@@ -16,6 +16,7 @@ public:
     Hall(const Hall&) = delete;
     Hall& operator=(const Hall&) = delete;
     ~Hall() noexcept;
+    const std::string& GetDescription() const { return description_; }
     int GetId() const;
     const std::string& GetName() const;
     bool ContainsExhibit(int id) const;

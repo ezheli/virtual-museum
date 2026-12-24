@@ -1,3 +1,4 @@
+#include "Diagnostics.hpp"
 #include "Hall.hpp"
 #include <algorithm>
 #include <iterator>
@@ -7,9 +8,9 @@
 int Hall::lastId_ = 0;
 Hall::Hall(std::string name, std::string description)
     : id_(++lastId_), name_(std::move(name)), description_(std::move(description)) {
-    std::cout << "Hall: " << name_ << '\n';
+    if (traceLifetime) std::cout << "Hall: " << name_ << '\n';
 }
-Hall::~Hall() noexcept { std::cout << "~Hall: " << name_ << '\n'; }
+Hall::~Hall() noexcept { if (traceLifetime) std::cout << "~Hall: " << name_ << '\n'; }
 int Hall::GetId() const { return id_; }
 const std::string& Hall::GetName() const { return name_; }
 void Hall::AddExhibit(const std::shared_ptr<BaseExhibit>& exhibit) { exhibits_.push_back(exhibit); }

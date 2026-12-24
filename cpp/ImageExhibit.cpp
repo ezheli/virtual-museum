@@ -1,3 +1,4 @@
+#include "Diagnostics.hpp"
 #include "ImageExhibit.hpp"
 #include "MuseumException.hpp"
 #include <algorithm>
@@ -5,7 +6,7 @@
 #include <utility>
 
 ImageExhibit::ImageExhibit() : BaseExhibit(), width_(100), height_(100), maxZoom_(200) {
-    std::cout << "ImageExhibit: конструктор по умолчанию\n";
+    if (traceLifetime) std::cout << "ImageExhibit: конструктор по умолчанию\n";
 }
 ImageExhibit::ImageExhibit(std::string title, std::string description, std::string author,
                            std::string period, int duration, std::shared_ptr<ExhibitMaterial> material,
@@ -15,19 +16,19 @@ ImageExhibit::ImageExhibit(std::string title, std::string description, std::stri
       width_(width), height_(height), maxZoom_(maxZoom) {
     if (width <= 0 || height <= 0 || maxZoom < 100)
         throw MuseumException("Недопустимые размеры или максимальный масштаб изображения.");
-    std::cout << "ImageExhibit: конструктор с параметрами\n";
+    if (traceLifetime) std::cout << "ImageExhibit: конструктор с параметрами\n";
 }
 ImageExhibit::ImageExhibit(const ImageExhibit& other)
     : BaseExhibit(other), width_(other.width_), height_(other.height_), maxZoom_(other.maxZoom_) {
-    std::cout << "ImageExhibit: копирование\n";
+    if (traceLifetime) std::cout << "ImageExhibit: копирование\n";
 }
 ImageExhibit::ImageExhibit(ImageExhibit&& other) noexcept
     : BaseExhibit(std::move(other)), width_(other.width_), height_(other.height_), maxZoom_(other.maxZoom_) {
-    std::cout << "ImageExhibit: перемещение\n";
+    if (traceLifetime) std::cout << "ImageExhibit: перемещение\n";
 }
-ImageExhibit::~ImageExhibit() noexcept { std::cout << "~ImageExhibit\n"; }
+ImageExhibit::~ImageExhibit() noexcept { if (traceLifetime) std::cout << "~ImageExhibit\n"; }
 std::string ImageExhibit::Describe() const {
-    return BaseExhibit::Describe() + "; изображение " + std::to_string(width_) + "x" + std::to_string(height_);
+    return BaseExhibit::Describe() + "; изображение " + std::to_string(width_) + "x" + std::to_string(height_) + ", до " + std::to_string(maxZoom_) + "%";
 }
 void ImageExhibit::Preview() const {
     if (!IsAvailable()) throw MuseumException("Предпросмотр недоступен.");

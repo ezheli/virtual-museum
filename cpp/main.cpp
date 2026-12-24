@@ -1,4 +1,5 @@
 #include "ImageExhibit.hpp"
+#include "Diagnostics.hpp"
 #include "AudioExhibit.hpp"
 #include "Museum.hpp"
 #include "MuseumException.hpp"
@@ -89,10 +90,17 @@ void ShowCollectionDemo(const Museum& museum, int paintingId, int audioId) {
     std::cout << "Обобщённая лямбда array/vector: " << sizeOf(counts) << '/' << sizeOf(catalog) << '\n';
 }
 
-int main() {
+int main(int argc, char** argv) {
 #ifdef _WIN32
+    struct ConsoleEncoding {
+        UINT original = GetConsoleOutputCP();
+        ~ConsoleEncoding() { if (original) SetConsoleOutputCP(original); }
+    } encoding;
     SetConsoleOutputCP(CP_UTF8);
 #endif
+    const std::string option = argc > 1 ? argv[1] : "";
+    if (option != "--labs") return RunConsole(option == "--empty");
+    traceLifetime = true;
     auto painting = std::make_shared<ImageExhibit>("Лунная ночь", "Пейзаж", "А. Куинджи",
         "1880", 90, std::make_shared<ExhibitMaterial>("moon.jpg", "Исходная подпись"), 1200, 900, 300);
     auto audio = std::make_shared<AudioExhibit>("Голос музея", "Экскурсия", "Музей",

@@ -1,3 +1,4 @@
+#include "Diagnostics.hpp"
 #include "Museum.hpp"
 #include "MuseumException.hpp"
 #include <iostream>
@@ -8,14 +9,14 @@
 int Museum::lastId_ = 0;
 Museum::Museum(std::string name, std::string description)
     : id_(++lastId_), name_(std::move(name)), description_(std::move(description)) {
-    std::cout << "Museum: " << name_ << '\n';
+    if (traceLifetime) std::cout << "Museum: " << name_ << '\n';
 }
 Museum::~Museum() noexcept {
     for (const auto& exhibit : exhibits_) {
         if (exhibit->IsAvailable()) exhibit->status_ = ExhibitStatus::Archived;
         exhibit->museumId_ = 0;
     }
-    std::cout << "~Museum: " << name_ << '\n';
+    if (traceLifetime) std::cout << "~Museum: " << name_ << '\n';
 }
 int Museum::GetId() const { return id_; }
 void Museum::ShowCatalog() const {
@@ -163,4 +164,22 @@ FreeVisit& Museum::StartFreeVisit(int visitorId) { return GetVisitor(visitorId).
 GuidedVisit& Museum::StartGuidedVisit(int visitorId, int routeId) {
     if (GetRoute(routeId).GetStatus() != RouteStatus::Published) throw MuseumException("Маршрут не опубликован.");
     return GetVisitor(visitorId).StartGuidedVisit(*this, routeId);
+}
+
+std::vector<const Hall*> Museum::GetHalls() const {
+    std::vector<const Hall*> result;
+    for (const auto& item : halls_) result.push_back(item.second.get());
+    return result;
+}
+
+std::vector<const TourRoute*> Museum::GetRoutes() const {
+    std::vector<const TourRoute*> result;
+    for (const auto& item : routes_) result.push_back(item.get());
+    return result;
+}
+
+std::vector<const Visitor*> Museum::GetVisitors() const {
+    std::vector<const Visitor*> result;
+    for (const auto& item : visitors_) result.push_back(item.get());
+    return result;
 }
