@@ -41,6 +41,37 @@ Attempt("Перемещение аудио", () => museum.MoveExhibit(audio.Id, 
 audio.Present();
 Attempt("Фрагмент 10-30", () => audio.PlayFragment(10, 30));
 Attempt("Фрагмент 80-100", () => audio.PlayFragment(80, 100));
+Console.WriteLine("\n=== ЛР 6: статический полиморфизм ===");
+Console.WriteLine($"По ID: {museum.FindExhibit(painting.Id)?.Title}");
+Console.WriteLine($"По названию: {museum.FindExhibit(audio.Title)?.Id}");
+ShowResult("Отсутствующее название", museum.FindExhibit("Неизвестный экспонат") is null);
+ViewingDuration imageTime = painting.RecommendedDuration, audioTime = audio.RecommendedDuration;
+var total = imageTime + audioTime;
+Console.WriteLine($"Сложение: {imageTime} + {audioTime} = {total}");
+total += new ViewingDuration(30);
+Console.WriteLine($"+= 30 с: {total}");
+Console.WriteLine($"Сравнение: == {total == new ViewingDuration(240)}, != {imageTime != audioTime}, == разных {imageTime == audioTime}");
+Attempt("Переполнение длительности", () =>
+{
+    var maximum = new ViewingDuration(int.MaxValue);
+    maximum += new ViewingDuration(1);
+    return true;
+});
+Console.WriteLine($"Вывод через BaseExhibit: {(BaseExhibit)painting}\n{(BaseExhibit)audio}");
+Console.WriteLine($"Среднее int: {DurationStatistics.AverageDuration(90, 120)}; double: {DurationStatistics.AverageDuration(90.5, 120.5)}");
+// DurationStatistics.AverageDuration("90", "120"); // Ошибка: INumber<T>.
+
+var images = new ExhibitSelection<ImageExhibit>();
+var recordings = new ExhibitSelection<AudioExhibit>();
+images.Add(painting);
+recordings.Add(audio);
+Console.WriteLine($"Подборка изображений, поиск ID: {images.FindBy(painting.Id, item => item.Id)?.Title}");
+Console.WriteLine($"Подборка аудио, поиск названия: {recordings.FindBy(audio.Title, item => item.Title)?.Title}");
+Console.WriteLine($"До 100 с: изображения = {images.GetFiltered(new ViewingDuration(100)).Count}, аудио = {recordings.GetFiltered(new ViewingDuration(100)).Count}");
+Attempt("Повтор в подборке", () => { images.Add(painting); return true; });
+ShowResult("Удаление из подборки", recordings.Remove(audio.Id));
+ShowResult("Аудио осталось в музее", museum.FindExhibit(audio.Id) is not null);
+Console.WriteLine("=== Продолжение сценариев ЛР 5 ===");
 BaseExhibit baseExhibit = painting;
 Console.WriteLine($"Раннее: {baseExhibit.TypeLabel()} / {painting.TypeLabel()}");
 Console.WriteLine($"Позднее: {baseExhibit.Describe()}");
@@ -111,6 +142,7 @@ Console.WriteLine($"После поверхностной: оригинал = {p
 deep.UpdateCaption("Независимая подпись");
 Console.WriteLine($"После глубокой: оригинал = {painting.Caption}, копия = {deep.Caption}");
 Console.WriteLine($"Клон: {deep.Describe()}; создан = {deep.Status == ExhibitStatus.Created}");
+Console.WriteLine($"Операторы экспонатов: == копии {painting == deep}, != аудио {painting != (BaseExhibit)audio}, == null {museum.FindExhibit(-1) == null}");
 Console.WriteLine($"Equals: {painting.Equals(deep)}; хеши равны: {painting.GetHashCode() == deep.GetHashCode()}");
 Console.WriteLine($"Разные ссылки: {!ReferenceEquals(painting, deep)}; разные ID: {painting.Id != deep.Id}");
 Console.WriteLine($"Картина равна аудио: {painting.Equals(audio)}");
