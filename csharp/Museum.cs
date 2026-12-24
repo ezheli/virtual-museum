@@ -47,6 +47,13 @@ public sealed class Museum
         return null;
     }
 
+    public BaseExhibit? FindExhibit(string title)
+    {
+        foreach (var exhibit in exhibits)
+            if (exhibit.Title == title) return exhibit;
+        return null;
+    }
+
     private Hall? FindHall(int id)
     {
         foreach (var hall in halls)

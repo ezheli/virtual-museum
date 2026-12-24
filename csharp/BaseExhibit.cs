@@ -107,6 +107,11 @@ public abstract class BaseExhibit : IComparable<BaseExhibit>, IComparable
         obj is BaseExhibit other && GetType() == other.GetType() &&
         Title == other.Title && Author == other.Author && CreationPeriod == other.CreationPeriod;
 
+    public static bool operator ==(BaseExhibit? left, BaseExhibit? right) =>
+        ReferenceEquals(left, right) || (left is not null && left.Equals(right));
+
+    public static bool operator !=(BaseExhibit? left, BaseExhibit? right) => !(left == right);
+
     public override int GetHashCode() => HashCode.Combine(GetType(), Title, Author, CreationPeriod);
     public override string ToString() => Describe();
 }

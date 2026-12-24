@@ -54,9 +54,9 @@ public sealed class TourRoute
 
     public int GetEstimatedDuration()
     {
-        int seconds = 0;
-        foreach (var exhibit in exhibits) seconds += exhibit.RecommendedDuration.Seconds;
-        return seconds;
+        ViewingDuration total = new();
+        foreach (var exhibit in exhibits) total += exhibit.RecommendedDuration;
+        return total.Seconds;
     }
 
     internal void Publish()
