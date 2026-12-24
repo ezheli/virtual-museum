@@ -2,17 +2,22 @@
 #include "Hall.hpp"
 #include "Visit.hpp"
 #include <optional>
+#include <map>
+#include <array>
+#include <variant>
+
+using ExhibitQuery = std::variant<int, std::string>;
 
 class Museum {
     static int lastId_;
     int id_;
     std::string name_, description_;
     std::vector<std::shared_ptr<BaseExhibit>> exhibits_;
-    std::vector<std::unique_ptr<Hall>> halls_;
+    std::map<int, std::unique_ptr<Hall>> halls_;
     std::vector<std::unique_ptr<TourRoute>> routes_;
     std::vector<std::unique_ptr<Visitor>> visitors_;
-    std::optional<std::size_t> FindHall(int id) const;
-    std::optional<std::size_t> FindPlacement(int exhibitId) const;
+    Hall* FindHall(int id) const;
+    Hall* FindPlacement(int exhibitId) const;
 public:
     Museum(std::string name, std::string description);
     Museum(const Museum&) = delete;
@@ -24,6 +29,9 @@ public:
     bool RegisterExhibit(const std::shared_ptr<BaseExhibit>& exhibit);
     std::shared_ptr<BaseExhibit> FindExhibit(int id) const;
     std::shared_ptr<BaseExhibit> FindExhibit(const std::string& title) const;
+    std::shared_ptr<BaseExhibit> Search(const ExhibitQuery& query) const;
+    std::array<std::size_t, 3> GetStatusCounts() const;
+    std::vector<std::shared_ptr<BaseExhibit>> GetCatalog() const;
     bool PlaceExhibit(int exhibitId, int hallId);
     bool MoveExhibit(int exhibitId, int hallId);
     bool DisplayExhibit(int exhibitId);

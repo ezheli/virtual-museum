@@ -3,6 +3,7 @@
 #include <chrono>
 #include <optional>
 #include <vector>
+#include <list>
 
 class Museum;
 enum class RouteStatus { Draft, Published, Archived };
@@ -13,7 +14,7 @@ class TourRoute {
     static int lastId_;
     int id_ = ++lastId_;
     std::string name_, description_;
-    std::vector<std::weak_ptr<BaseExhibit>> exhibits_;
+    std::list<std::weak_ptr<BaseExhibit>> exhibits_;
     RouteStatus status_ = RouteStatus::Draft;
     void RequireDraft() const;
     void AddExhibit(const std::shared_ptr<BaseExhibit>& exhibit);

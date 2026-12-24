@@ -1,5 +1,6 @@
 #include "Hall.hpp"
 #include <algorithm>
+#include <iterator>
 #include <iostream>
 #include <utility>
 
@@ -13,18 +14,16 @@ int Hall::GetId() const { return id_; }
 const std::string& Hall::GetName() const { return name_; }
 void Hall::AddExhibit(const std::shared_ptr<BaseExhibit>& exhibit) { exhibits_.push_back(exhibit); }
 void Hall::RemoveExhibit(int id) {
-    for (auto it = exhibits_.begin(); it != exhibits_.end();) {
-        const auto exhibit = it->lock();
-        if (!exhibit || exhibit->GetId() == id)
-            it = exhibits_.erase(it);
-        else
-            ++it;
-    }
+    std::erase_if(exhibits_, [id](const auto& weak) {
+        auto exhibit = weak.lock();
+        return !exhibit || exhibit->GetId() == id;
+    });
 }
 bool Hall::ContainsExhibit(int id) const {
-    for (const auto& weak : exhibits_)
-        if (const auto exhibit = weak.lock(); exhibit && exhibit->GetId() == id) return true;
-    return false;
+    return std::any_of(exhibits_.begin(), exhibits_.end(), [id](const auto& weak) {
+        auto exhibit = weak.lock();
+        return exhibit && exhibit->GetId() == id;
+    });
 }
 std::vector<std::shared_ptr<BaseExhibit>> Hall::GetExhibits() const {
     std::vector<std::shared_ptr<BaseExhibit>> result;
@@ -33,9 +32,9 @@ std::vector<std::shared_ptr<BaseExhibit>> Hall::GetExhibits() const {
     return result;
 }
 std::vector<std::shared_ptr<BaseExhibit>> Hall::GetDisplayedExhibits() const {
+    auto all = GetExhibits();
     std::vector<std::shared_ptr<BaseExhibit>> result;
-    for (const auto& exhibit : GetExhibits())
-        if (exhibit->IsAvailable()) result.push_back(exhibit);
+    std::copy_if(all.begin(), all.end(), std::back_inserter(result),
+        [](const auto& exhibit) { return exhibit->IsAvailable(); });
     return result;
 }
-
