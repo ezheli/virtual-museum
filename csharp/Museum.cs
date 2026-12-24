@@ -1,62 +1,100 @@
 namespace VirtualMuseum;
 
-public class Museum
+public sealed class Museum
 {
-    private static int nextId;
-    private readonly Hall hall;
-    private readonly List<Exhibit> exhibits = [];
-
-    public int Id { get; }
+    private static int lastId;
+    private readonly List<Hall> halls = [];
+    private readonly List<BaseExhibit> exhibits = [];
+    public int Id { get; } = ++lastId;
     public string Name { get; }
     public string Description { get; }
 
-    public Museum(string name, string description, string hallName, string hallDescription)
+    public Museum(string name, string description)
     {
-        Id = Interlocked.Increment(ref nextId);
         Name = name;
         Description = description;
-        hall = new Hall(hallName, hallDescription);
-        Console.WriteLine($"Создан музей #{Id} «{Name}»");
+        Console.WriteLine($"Museum: {Name}");
     }
-
-    public void ShowHall() => hall.ShowExhibits();
-
-    public bool RegisterExhibit(Exhibit exhibit)
-    {
-        if (!exhibit.RegisterTo(this))
-            return false;
-
-        exhibits.Add(exhibit);
-        Console.WriteLine($"Зарегистрирован экспонат «{exhibit.Title}»");
-        return true;
-    }
-
-    private bool CheckMembership(Exhibit exhibit)
-    {
-        if (!ReferenceEquals(exhibit.RegisteredMuseum, this))
-        {
-            Console.WriteLine("Отказ: экспонат не зарегистрирован в этом музее.");
-            return false;
-        }
-
-        return true;
-    }
-
-    public bool PlaceExhibit(Exhibit exhibit) => CheckMembership(exhibit) && hall.AddExhibit(exhibit);
-
-    public bool DisplayExhibit(Exhibit exhibit) => CheckMembership(exhibit) && exhibit.Display();
-
-    public bool ArchiveExhibit(Exhibit exhibit) => CheckMembership(exhibit) && exhibit.Archive();
 
     public void ShowCatalog()
     {
-        Console.WriteLine($"Каталог музея «{Name}»: {Description}");
-        if (exhibits.Count == 0)
-            Console.WriteLine("  Каталог пуст.");
-
-        foreach (Exhibit exhibit in exhibits)
-            exhibit.Describe();
+        Console.WriteLine("Каталог музея:");
+        foreach (var exhibit in exhibits) Console.WriteLine(exhibit);
     }
 
-    public override string ToString() => $"Музей #{Id} «{Name}» | {hall} | каталог: {exhibits.Count}";
+    public int AddHall(string name, string description)
+    {
+        var hall = new Hall(name, description);
+        halls.Add(hall);
+        return hall.Id;
+    }
+
+    public bool RegisterExhibit(BaseExhibit exhibit)
+    {
+        if (!exhibit.Register(Id)) return false;
+        exhibits.Add(exhibit);
+        return true;
+    }
+
+    public BaseExhibit? FindExhibit(int id)
+    {
+        foreach (var exhibit in exhibits)
+            if (exhibit.Id == id) return exhibit;
+        return null;
+    }
+
+    private Hall? FindHall(int id)
+    {
+        foreach (var hall in halls)
+            if (hall.Id == id) return hall;
+        return null;
+    }
+
+    private Hall? FindPlacement(int exhibitId)
+    {
+        foreach (var hall in halls)
+            if (hall.ContainsExhibit(exhibitId)) return hall;
+        return null;
+    }
+
+    public bool PlaceExhibit(int exhibitId, int hallId)
+    {
+        var exhibit = FindExhibit(exhibitId);
+        var hall = FindHall(hallId);
+        if (exhibit is null || hall is null || FindPlacement(exhibitId) is not null ||
+            exhibit.Status != ExhibitStatus.Created) return false;
+        hall.AddExhibit(exhibit);
+        return true;
+    }
+
+    public bool MoveExhibit(int exhibitId, int hallId)
+    {
+        var exhibit = FindExhibit(exhibitId);
+        var current = FindPlacement(exhibitId);
+        var target = FindHall(hallId);
+        if (exhibit is null || current is null || target is null || current == target) return false;
+        target.AddExhibit(exhibit);
+        current.RemoveExhibit(exhibitId);
+        return true;
+    }
+
+    public bool DisplayExhibit(int exhibitId) =>
+        FindPlacement(exhibitId) is not null && FindExhibit(exhibitId)?.Display(Id) == true;
+
+    public bool ArchiveExhibit(int exhibitId)
+    {
+        var exhibit = FindExhibit(exhibitId);
+        var hall = FindPlacement(exhibitId);
+        if (exhibit is null || hall is null || !exhibit.Archive(Id)) return false;
+        hall.RemoveExhibit(exhibitId);
+        return true;
+    }
+
+    public void ShowHall(int hallId)
+    {
+        if (FindHall(hallId) is not Hall hall) return;
+        Console.WriteLine($"Зал: {hall.Name}");
+        foreach (var exhibit in hall.GetDisplayedExhibits()) Console.WriteLine(exhibit);
+    }
 }
+

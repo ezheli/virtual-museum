@@ -27,3 +27,4 @@ internal sealed class EventJournal : IDisposable
         Console.WriteLine("Журнал: файл закрыт (Dispose).");
     }
 }
+

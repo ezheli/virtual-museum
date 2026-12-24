@@ -1,56 +1,47 @@
 namespace VirtualMuseum;
 
-public class Hall
+public sealed class Hall
 {
-    private static int nextId;
-    private readonly List<Exhibit> exhibits = [];
-
-    public int Id { get; }
+    private static int lastId;
+    private readonly List<BaseExhibit> exhibits = [];
+    public int Id { get; } = ++lastId;
     public string Name { get; }
     public string Description { get; }
 
     internal Hall(string name, string description)
     {
-        Id = Interlocked.Increment(ref nextId);
         Name = name;
         Description = description;
-        Console.WriteLine($"Создан зал #{Id} «{Name}»");
+        Console.WriteLine($"Hall: {Name}");
     }
 
-    public bool ContainsExhibit(Exhibit exhibit) => exhibits.Contains(exhibit);
+    internal void AddExhibit(BaseExhibit exhibit) => exhibits.Add(exhibit);
 
-    internal bool AddExhibit(Exhibit exhibit)
+    internal void RemoveExhibit(int id)
     {
-        if (!exhibit.PlaceIn(this))
-            return false;
-
-        exhibits.Add(exhibit);
-        Console.WriteLine($"Размещён экспонат «{exhibit.Title}» в зале «{Name}»");
-        return true;
-    }
-
-    internal bool RemoveExhibit(Exhibit exhibit)
-    {
-        if (!ContainsExhibit(exhibit) || exhibit.IsAvailable)
+        for (int i = 0; i < exhibits.Count; ++i)
         {
-            Console.WriteLine("Отказ: экспонат отсутствует в зале или ещё выставлен.");
-            return false;
+            if (exhibits[i].Id != id) continue;
+            exhibits.RemoveAt(i);
+            return;
         }
-
-        exhibits.Remove(exhibit);
-        exhibit.DetachFrom(this);
-        return true;
     }
 
-    public void ShowExhibits()
+    public bool ContainsExhibit(int id)
     {
-        Console.WriteLine($"Зал «{Name}»: {Description}");
-        if (exhibits.Count == 0)
-            Console.WriteLine("  Зал пуст.");
-
-        foreach (Exhibit exhibit in exhibits)
-            exhibit.Describe();
+        foreach (var exhibit in exhibits)
+            if (exhibit.Id == id) return true;
+        return false;
     }
 
-    public override string ToString() => $"Зал #{Id} «{Name}» | экспонатов: {exhibits.Count}";
+    public IReadOnlyList<BaseExhibit> GetExhibits() => exhibits.AsReadOnly();
+
+    public IReadOnlyList<BaseExhibit> GetDisplayedExhibits()
+    {
+        List<BaseExhibit> result = [];
+        foreach (var exhibit in exhibits)
+            if (exhibit.IsAvailable) result.Add(exhibit);
+        return result.AsReadOnly();
+    }
 }
+

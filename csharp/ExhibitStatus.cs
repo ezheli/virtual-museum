@@ -1,8 +1,4 @@
 namespace VirtualMuseum;
 
-public enum ExhibitStatus
-{
-    Created,
-    Displayed,
-    Archived
-}
+public enum ExhibitStatus { Created, Displayed, Archived }
+

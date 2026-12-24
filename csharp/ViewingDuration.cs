@@ -18,3 +18,4 @@ public struct ViewingDuration
 
     public override readonly string ToString() => $"{Seconds / 60}:{Seconds % 60:D2}";
 }
+
