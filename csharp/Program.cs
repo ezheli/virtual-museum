@@ -15,6 +15,47 @@ static void Attempt(string action, Func<bool> operation)
 
 static void ShowPreview(IPreviewable exhibit) => exhibit.Preview();
 
+static int CountItems<T>(IReadOnlyCollection<T> collection) => collection.Count;
+
+static void ShowCollectionDemo(Museum museum, int paintingId, int audioId)
+{
+    Console.WriteLine("\n=== ЛР 7: коллекции и алгоритмы ===");
+    int[] counts = museum.GetStatusCounts();
+    Console.WriteLine($"Статусы (создан/выставлен/архив): {string.Join('/', counts)}");
+    var catalog = museum.GetCatalog();
+    Console.WriteLine($"MinBy / MaxBy: {catalog.MinBy(item => (item.RecommendedDuration.Seconds, item.Id))!.Title} / {catalog.MaxBy(item => (item.RecommendedDuration.Seconds, item.Id))!.Title}");
+    Console.WriteLine($"record ID: {museum.Search(new ExhibitQuery.ById(paintingId))!.Title}; название: {museum.Search(new ExhibitQuery.ByTitle("Голос музея"))!.Id}");
+    ShowResult("record: отсутствующий ID", museum.Search(new ExhibitQuery.ById(-1)) is null);
+    Console.WriteLine($"ToList: {catalog.Count}");
+    var available = catalog.Where(item => item.IsAvailable).ToList();
+    Console.WriteLine($"Where.ToList: {available.Count}");
+    available.Sort((a, b) => a.CompareTo(b));
+    Console.WriteLine($"Sort: {string.Join(", ", available.Select(item => item.Title))}");
+    {
+        ReadOnlySpan<BaseExhibit> page = System.Runtime.InteropServices.CollectionsMarshal.AsSpan(available);
+        Console.WriteLine($"ReadOnlySpan (первая строка): {page[..1][0].Title}");
+    }
+    var ids = available.Select(item => item.Id).ToList();
+    Console.WriteLine($"Select: ID {string.Join(' ', ids)}");
+    var titles = catalog.Where(item => item.IsAvailable).Select(item => item.Title);
+    Console.WriteLine($"Ленивые Where + Select: {string.Join(", ", titles)}");
+    ShowResult("Contains: картина в списке ID", ids.Contains(paintingId));
+    Console.WriteLine($"Find: {museum.FindExhibit(audioId)!.Title}");
+    ids.Remove(paintingId);
+    Console.WriteLine($"Remove по значению: {ids.Count}");
+    available.RemoveAll(item => item.Id == audioId);
+    Console.WriteLine($"RemoveAll по условию: {available.Count}");
+    ShowResult("Any: есть выставленные", catalog.Any(item => item.IsAvailable));
+    int limit = 100;
+    int snapshot = limit;
+    Func<BaseExhibit, bool> byCopy = item => item.RecommendedDuration.Seconds <= snapshot;
+    Func<BaseExhibit, bool> byVariable = item => item.RecommendedDuration.Seconds <= limit;
+    limit = 150;
+    var audio = museum.FindExhibit(audioId)!;
+    Console.WriteLine($"Копия и захваченная переменная после изменения 100 -> 150: {byCopy(audio)} / {byVariable(audio)}");
+    Console.WriteLine($"Обобщённый метод array/list: {CountItems(counts)}/{CountItems(catalog)}");
+}
+
 var painting = new ImageExhibit("Лунная ночь", "Пейзаж", "А. Куинджи", "1880",
     new Duration(90), new ExhibitMaterial("moon.jpg", "Исходная подпись"), 1200, 900, 300);
 var audio = new AudioExhibit("Голос музея", "Экскурсия", "Музей", "2026",
@@ -68,6 +109,10 @@ recordings.Add(audio);
 Console.WriteLine($"Подборка изображений, поиск ID: {images.FindBy(painting.Id, item => item.Id)?.Title}");
 Console.WriteLine($"Подборка аудио, поиск названия: {recordings.FindBy(audio.Title, item => item.Title)?.Title}");
 Console.WriteLine($"До 100 с: изображения = {images.GetFiltered(new ViewingDuration(100)).Count}, аудио = {recordings.GetFiltered(new ViewingDuration(100)).Count}");
+Console.WriteLine($"Фильтр Func до замены: {images.GetFiltered(new ViewingDuration(200)).Count}");
+images.SetFilter(item => item.RecommendedDuration.Seconds < 60);
+Console.WriteLine($"Фильтр Func после замены: {images.GetFiltered(new ViewingDuration(200)).Count}");
+ShowCollectionDemo(museum, painting.Id, audio.Id);
 Attempt("Повтор в подборке", () => { images.Add(painting); return true; });
 ShowResult("Удаление из подборки", recordings.Remove(audio.Id));
 ShowResult("Аудио осталось в музее", museum.FindExhibit(audio.Id) is not null);
@@ -78,8 +123,8 @@ Console.WriteLine($"Позднее: {baseExhibit.Describe()}");
 ShowPreview(painting); ShowPreview(audio);
 Console.WriteLine($"is ImageExhibit: {baseExhibit is ImageExhibit}; is AudioExhibit: {baseExhibit is AudioExhibit}");
 Console.WriteLine($"as ImageExhibit: {baseExhibit as ImageExhibit is not null}; as AudioExhibit: {baseExhibit as AudioExhibit is not null}");
-BaseExhibit[] comparable = [painting, audio];
-Array.Sort(comparable);
+List<BaseExhibit> comparable = [painting, audio];
+comparable.Sort();
 Console.WriteLine($"IComparable: {comparable[0].Title}, {comparable[1].Title}");
 
 museum.MoveExhibit(audio.Id, hall);
@@ -132,6 +177,7 @@ museum.ShowHall(second);
 Attempt("Архивирование картины", () => museum.ArchiveExhibit(painting.Id));
 Attempt("Просмотр архивной", () => painting.View());
 Attempt("Размещение архивной", () => museum.PlaceExhibit(painting.Id, hall));
+Console.WriteLine($"Статусы после архива (создан/выставлен/архив): {string.Join('/', museum.GetStatusCounts())}");
 museum.ShowCatalog();
 ShowResult("Картина в каталоге", museum.FindExhibit(painting.Id) is not null);
 
@@ -150,8 +196,8 @@ var defaultImage = new ImageExhibit();
 var copied = new ImageExhibit(defaultImage);
 Console.WriteLine(copied);
 
-Console.WriteLine("Полиморфный массив");
-BaseExhibit[] exhibits = [painting.Clone(), audio.Clone()];
+Console.WriteLine("Полиморфный List");
+List<BaseExhibit> exhibits = [painting.Clone(), audio.Clone()];
 foreach (var exhibit in exhibits) Console.WriteLine(exhibit.Describe());
 
 string title = painting.Title;
