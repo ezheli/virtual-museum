@@ -1,4 +1,5 @@
 #include "AudioExhibit.hpp"
+#include "MuseumException.hpp"
 #include <algorithm>
 #include <iostream>
 #include <utility>
@@ -7,27 +8,34 @@ AudioExhibit::AudioExhibit(std::string title, std::string description, std::stri
                            std::string period, int duration, std::shared_ptr<ExhibitMaterial> material,
                            int audioLength, std::string narrator)
     : BaseExhibit(std::move(title), std::move(description), std::move(author),
-                  std::move(period), std::max({duration, audioLength, 1}), std::move(material)),
-      audioLength_(std::max(1, audioLength)), narrator_(std::move(narrator)) {
+                  std::move(period), duration, std::move(material)),
+      audioLength_(audioLength), narrator_(std::make_shared<const std::string>(std::move(narrator))) {
+    if (audioLength <= 0 || duration < audioLength)
+        throw MuseumException("Недопустимая длительность аудиозаписи или осмотра.");
     std::cout << "AudioExhibit: конструктор с параметрами\n";
 }
 AudioExhibit::AudioExhibit(const AudioExhibit& other)
     : BaseExhibit(other), audioLength_(other.audioLength_), narrator_(other.narrator_) {
     std::cout << "AudioExhibit: копирование\n";
 }
-AudioExhibit::AudioExhibit(AudioExhibit&& other)
+AudioExhibit::AudioExhibit(AudioExhibit&& other) noexcept
     : BaseExhibit(std::move(other)), audioLength_(other.audioLength_), narrator_(other.narrator_) {
     std::cout << "AudioExhibit: перемещение\n";
 }
-AudioExhibit::~AudioExhibit() { std::cout << "~AudioExhibit\n"; }
+AudioExhibit::~AudioExhibit() noexcept { std::cout << "~AudioExhibit\n"; }
 std::string AudioExhibit::Describe() const {
-    return "Аудио: " + GetTitle() + "; диктор " + narrator_ + "; " + std::to_string(audioLength_) + " сек.";
+    return "Аудио: " + GetTitle() + "; диктор " + *narrator_ + "; " + std::to_string(audioLength_) + " сек.";
+}
+void AudioExhibit::Preview() const {
+    if (!IsAvailable()) throw MuseumException("Предпросмотр недоступен.");
+    std::cout << "Предпросмотр аудио: " << GetTitle() << '\n';
 }
 void AudioExhibit::PresentMaterial() const {
     std::cout << "Аудиозапись: " << GetTitle() << " / " << GetCaption() << '\n';
 }
 bool AudioExhibit::PlayFragment(int start, int end) const {
-    if (!IsAvailable() || start < 0 || end <= start || end > audioLength_) return false;
+    if (!IsAvailable() || start < 0 || end <= start || end > audioLength_)
+        throw MuseumException("Недоступный экспонат или границы фрагмента вне записи.");
     std::cout << "Фрагмент: " << start << "-" << end << " сек.\n";
     return true;
 }

@@ -18,9 +18,9 @@ class BaseExhibit {
     const int id_;
     int museumId_ = 0;
     ExhibitStatus status_ = ExhibitStatus::Created;
-    Data data_;
+    std::shared_ptr<Data> data_;
     static Data CopyData(const Data& data);
-    static Data MoveData(BaseExhibit& source);
+
     bool Display();
     bool Archive();
 protected:
@@ -28,14 +28,14 @@ protected:
     BaseExhibit(std::string title, std::string description, std::string author,
                 std::string creationPeriod, int duration, std::shared_ptr<ExhibitMaterial> material);
     BaseExhibit(const BaseExhibit& other);
-    BaseExhibit(BaseExhibit&& other);
+    BaseExhibit(BaseExhibit&& other) noexcept;
     BaseExhibit& operator=(const BaseExhibit& other);
-    BaseExhibit& operator=(BaseExhibit&& other);
+    BaseExhibit& operator=(BaseExhibit&& other) noexcept;
     void ShareMaterialWith(const BaseExhibit& other);
     std::string DescribeCommon() const;
     virtual void PresentMaterial() const = 0;
 public:
-    virtual ~BaseExhibit();
+    virtual ~BaseExhibit() noexcept;
     static int GenerateId();
     int GetId() const;
     const std::string& GetTitle() const;
@@ -43,9 +43,10 @@ public:
     ExhibitStatus GetStatus() const;
     const std::string& GetCaption() const;
     void UpdateCaption(const std::string& caption);
-    bool IsAvailable() const;
+    bool IsAvailable() const noexcept;
     bool Present() const;
     bool View() const { return Present(); }
+    std::string TypeLabel() const { return "BaseExhibit"; }
     virtual std::string Describe() const;
     virtual std::unique_ptr<BaseExhibit> Clone() const = 0;
     virtual std::unique_ptr<BaseExhibit> ShallowClone() const = 0;
