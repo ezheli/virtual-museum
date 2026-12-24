@@ -17,31 +17,12 @@ public sealed class Hall
 
     internal void AddExhibit(BaseExhibit exhibit) => exhibits.Add(exhibit);
 
-    internal void RemoveExhibit(int id)
-    {
-        for (int i = 0; i < exhibits.Count; ++i)
-        {
-            if (exhibits[i].Id != id) continue;
-            exhibits.RemoveAt(i);
-            return;
-        }
-    }
+    internal void RemoveExhibit(int id) => exhibits.RemoveAll(exhibit => exhibit.Id == id);
 
-    public bool ContainsExhibit(int id)
-    {
-        foreach (var exhibit in exhibits)
-            if (exhibit.Id == id) return true;
-        return false;
-    }
+    public bool ContainsExhibit(int id) => exhibits.Any(exhibit => exhibit.Id == id);
 
     public IReadOnlyList<BaseExhibit> GetExhibits() => exhibits.AsReadOnly();
 
-    public IReadOnlyList<BaseExhibit> GetDisplayedExhibits()
-    {
-        List<BaseExhibit> result = [];
-        foreach (var exhibit in exhibits)
-            if (exhibit.IsAvailable) result.Add(exhibit);
-        return result.AsReadOnly();
-    }
+    public IReadOnlyList<BaseExhibit> GetDisplayedExhibits() =>
+        exhibits.Where(exhibit => exhibit.IsAvailable).ToList().AsReadOnly();
 }
-

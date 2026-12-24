@@ -31,9 +31,8 @@ public sealed class FreeVisit : BaseVisit
 
     public BaseExhibit? GetRecommendedExhibit()
     {
-        List<BaseExhibit> candidates = [];
-        foreach (var exhibit in GetAvailableExhibits())
-            if (!GetViewedExhibits().Contains(exhibit.Id)) candidates.Add(exhibit);
+        var viewed = GetViewedExhibits();
+        var candidates = GetAvailableExhibits().Where(exhibit => !viewed.Contains(exhibit.Id)).ToList();
         return recommendationPolicy.Recommend(candidates);
     }
 

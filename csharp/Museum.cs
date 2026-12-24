@@ -3,7 +3,7 @@ namespace VirtualMuseum;
 public sealed class Museum
 {
     private static int lastId;
-    private readonly List<Hall> halls = [];
+    private readonly SortedDictionary<int, Hall> halls = [];
     private readonly List<BaseExhibit> exhibits = [];
     private readonly List<TourRoute> routes = [];
     private readonly List<Visitor> visitors = [];
@@ -27,7 +27,7 @@ public sealed class Museum
     public int AddHall(string name, string description)
     {
         var hall = new Hall(name, description);
-        halls.Add(hall);
+        halls.Add(hall.Id, hall);
         return hall.Id;
     }
 
@@ -40,33 +40,30 @@ public sealed class Museum
         return true;
     }
 
-    public BaseExhibit? FindExhibit(int id)
+    public BaseExhibit? FindExhibit(int id) => exhibits.Find(exhibit => exhibit.Id == id);
+
+    public BaseExhibit? FindExhibit(string title) => exhibits.Find(exhibit => exhibit.Title == title);
+
+    public BaseExhibit? Search(ExhibitQuery query) => query switch
     {
-        foreach (var exhibit in exhibits)
-            if (exhibit.Id == id) return exhibit;
-        return null;
+        ExhibitQuery.ById key => FindExhibit(key.Id),
+        ExhibitQuery.ByTitle key => FindExhibit(key.Title),
+        _ => throw new MuseumException("Неизвестный поисковый запрос.")
+    };
+
+    public int[] GetStatusCounts()
+    {
+        int[] counts = new int[3];
+        foreach (var exhibit in exhibits) ++counts[(int)exhibit.Status];
+        return counts;
     }
 
-    public BaseExhibit? FindExhibit(string title)
-    {
-        foreach (var exhibit in exhibits)
-            if (exhibit.Title == title) return exhibit;
-        return null;
-    }
+    public List<BaseExhibit> GetCatalog() => exhibits.ToList();
 
-    private Hall? FindHall(int id)
-    {
-        foreach (var hall in halls)
-            if (hall.Id == id) return hall;
-        return null;
-    }
+    private Hall? FindHall(int id) => halls.GetValueOrDefault(id);
 
-    private Hall? FindPlacement(int exhibitId)
-    {
-        foreach (var hall in halls)
-            if (hall.ContainsExhibit(exhibitId)) return hall;
-        return null;
-    }
+    private Hall? FindPlacement(int exhibitId) =>
+        halls.Values.FirstOrDefault(hall => hall.ContainsExhibit(exhibitId));
 
     public bool PlaceExhibit(int exhibitId, int hallId)
     {
@@ -105,9 +102,8 @@ public sealed class Museum
         var hall = FindPlacement(exhibitId);
         if (exhibit is null || hall is null)
             throw new MuseumException("Архивирование требует размещённого экспоната.");
-        foreach (var route in routes)
-            if (route.Status == RouteStatus.Published && route.ContainsExhibit(exhibitId))
-                throw new MuseumException("Экспонат входит в опубликованный маршрут.");
+        if (routes.Any(route => route.Status == RouteStatus.Published && route.ContainsExhibit(exhibitId)))
+            throw new MuseumException("Экспонат входит в опубликованный маршрут.");
         exhibit.Archive(Id);
         hall.RemoveExhibit(exhibitId);
         return true;
@@ -152,9 +148,8 @@ public sealed class Museum
     public bool ArchiveRoute(int routeId)
     {
         var route = GetRoute(routeId);
-        foreach (var visitor in visitors)
-            if (visitor.GetActiveVisit() is GuidedVisit visit && visit.RouteId == routeId)
-                throw new MuseumException("На маршруте активная экскурсия.");
+        if (visitors.Any(visitor => visitor.GetActiveVisit() is GuidedVisit visit && visit.RouteId == routeId))
+            throw new MuseumException("На маршруте активная экскурсия.");
         route.Archive();
         return true;
     }
