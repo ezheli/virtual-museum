@@ -6,6 +6,15 @@ Console.OutputEncoding = System.Text.Encoding.UTF8;
 static void ShowResult(string action, bool result) =>
     Console.WriteLine($"{action}: {(result ? "успех" : "отказ")}");
 
+static void Attempt(string action, Func<bool> operation)
+{
+    try { ShowResult(action, operation()); }
+    catch (MuseumException error) { Console.WriteLine($"{action}: MuseumException: {error.Message}"); }
+    finally { Console.WriteLine($"finally: операция «{action}» завершена"); }
+}
+
+static void ShowPreview(IPreviewable exhibit) => exhibit.Preview();
+
 var painting = new ImageExhibit("Лунная ночь", "Пейзаж", "А. Куинджи", "1880",
     new Duration(90), new ExhibitMaterial("moon.jpg", "Исходная подпись"), 1200, 900, 300);
 var audio = new AudioExhibit("Голос музея", "Экскурсия", "Музей", "2026",
@@ -13,30 +22,85 @@ var audio = new AudioExhibit("Голос музея", "Экскурсия", "М�
 var museum = new Museum("Виртуальный музей", "Бесплатное посещение");
 int hall = museum.AddHall("Пейзажи", "Изобразительное искусство");
 int second = museum.AddHall("Аудиозал", "Записи");
-ShowResult("Размещение до регистрации", museum.PlaceExhibit(painting.Id, hall));
-ShowResult("Регистрация картины", museum.RegisterExhibit(painting));
-ShowResult("Повторная регистрация", museum.RegisterExhibit(painting));
-ShowResult("Чужой ID", museum.PlaceExhibit(99999, hall));
-ShowResult("Архивирование до выставления", museum.ArchiveExhibit(painting.Id));
-ShowResult("Выставление без зала", museum.DisplayExhibit(painting.Id));
-ShowResult("Размещение картины", museum.PlaceExhibit(painting.Id, hall));
-ShowResult("Повторное размещение", museum.PlaceExhibit(painting.Id, second));
-ShowResult("Выставление картины", museum.DisplayExhibit(painting.Id));
+Attempt("Размещение до регистрации", () => museum.PlaceExhibit(painting.Id, hall));
+Attempt("Регистрация картины", () => museum.RegisterExhibit(painting));
+Attempt("Повторная регистрация", () => museum.RegisterExhibit(painting));
+Attempt("Чужой ID", () => museum.PlaceExhibit(99999, hall));
+Attempt("Архивирование до выставления", () => museum.ArchiveExhibit(painting.Id));
+Attempt("Выставление без зала", () => museum.DisplayExhibit(painting.Id));
+Attempt("Размещение картины", () => museum.PlaceExhibit(painting.Id, hall));
+Attempt("Повторное размещение", () => museum.PlaceExhibit(painting.Id, second));
+Attempt("Выставление картины", () => museum.DisplayExhibit(painting.Id));
 painting.Present();
-ShowResult("Увеличение 200%", painting.Zoom(200));
-ShowResult("Увеличение 400%", painting.Zoom(400));
-ShowResult("Регистрация аудио", museum.RegisterExhibit(audio));
-ShowResult("Размещение аудио", museum.PlaceExhibit(audio.Id, hall));
-ShowResult("Выставление аудио", museum.DisplayExhibit(audio.Id));
-ShowResult("Перемещение аудио", museum.MoveExhibit(audio.Id, second));
+Attempt("Увеличение 200%", () => painting.Zoom(200));
+Attempt("Увеличение 400%", () => painting.Zoom(400));
+Attempt("Регистрация аудио", () => museum.RegisterExhibit(audio));
+Attempt("Размещение аудио", () => museum.PlaceExhibit(audio.Id, hall));
+Attempt("Выставление аудио", () => museum.DisplayExhibit(audio.Id));
+Attempt("Перемещение аудио", () => museum.MoveExhibit(audio.Id, second));
 audio.Present();
-ShowResult("Фрагмент 10-30", audio.PlayFragment(10, 30));
-ShowResult("Фрагмент 80-100", audio.PlayFragment(80, 100));
+Attempt("Фрагмент 10-30", () => audio.PlayFragment(10, 30));
+Attempt("Фрагмент 80-100", () => audio.PlayFragment(80, 100));
+BaseExhibit baseExhibit = painting;
+Console.WriteLine($"Раннее: {baseExhibit.TypeLabel()} / {painting.TypeLabel()}");
+Console.WriteLine($"Позднее: {baseExhibit.Describe()}");
+ShowPreview(painting); ShowPreview(audio);
+Console.WriteLine($"is ImageExhibit: {baseExhibit is ImageExhibit}; is AudioExhibit: {baseExhibit is AudioExhibit}");
+Console.WriteLine($"as ImageExhibit: {baseExhibit as ImageExhibit is not null}; as AudioExhibit: {baseExhibit as AudioExhibit is not null}");
+BaseExhibit[] comparable = [painting, audio];
+Array.Sort(comparable);
+Console.WriteLine($"IComparable: {comparable[0].Title}, {comparable[1].Title}");
+
+museum.MoveExhibit(audio.Id, hall);
+int visitor = museum.RegisterVisitor("Мария");
+var free = museum.StartFreeVisit(visitor);
+Attempt("Чужой зал", () => free.EnterHall(99999));
+free.EnterHall(hall);
+Console.WriteLine($"ShortestFirst: {free.GetRecommendedExhibit()!.Title}");
+free.SetRecommendationPolicy(new AlphabeticalOrder());
+Console.WriteLine($"AlphabeticalOrder: {free.GetRecommendedExhibit()!.Title}");
+Attempt("Второе активное посещение", () => { museum.StartFreeVisit(visitor); return true; });
+free.ViewExhibit(audio.Id);
+Console.WriteLine($"После просмотра: {free.GetRecommendedExhibit()!.Title}");
+free.ViewExhibit(audio.Id);
+free.Finish();
+Attempt("Просмотр после завершения", () => free.ViewExhibit(audio.Id));
+
+int route = museum.CreateRoute("Знакомство", "Два экспоната");
+Attempt("Публикация пустого маршрута", () => museum.PublishRoute(route));
+var unshown = new ImageExhibit();
+museum.RegisterExhibit(unshown);
+museum.AddRouteExhibit(route, unshown.Id);
+Attempt("Публикация с невыставленным экспонатом", () => museum.PublishRoute(route));
+museum.GetRoute(route).RemoveExhibit(unshown.Id);
+museum.AddRouteExhibit(route, painting.Id);
+museum.AddRouteExhibit(route, audio.Id);
+Attempt("Повтор экспоната в маршруте", () => museum.AddRouteExhibit(route, audio.Id));
+museum.GetRoute(route).MoveExhibit(audio.Id, 0);
+museum.GetRoute(route).MoveExhibit(painting.Id, 0);
+Console.WriteLine($"Длительность маршрута: {museum.GetRoute(route).GetEstimatedDuration()}");
+museum.PublishRoute(route);
+var guided = museum.StartGuidedVisit(visitor, route);
+Attempt("Архивирование маршрута с экскурсией", () => museum.ArchiveRoute(route));
+Attempt("Архивирование экспоната в маршруте", () => museum.ArchiveExhibit(painting.Id));
+Attempt("Просмотр вне порядка", () => guided.ViewExhibit(audio.Id));
+Attempt("Раннее завершение экскурсии", () => guided.Finish());
+Console.WriteLine($"Прогресс после отказов: {guided.Progress}");
+Console.WriteLine($"Текущий зал экскурсии: {guided.GetCurrentHall()}");
+guided.ViewExhibit(painting.Id);
+guided.ViewExhibit(audio.Id);
+guided.Finish();
+var cancelled = museum.StartGuidedVisit(visitor, route);
+cancelled.Cancel();
+Attempt("Просмотр после прерывания", () => cancelled.ViewExhibit(painting.Id));
+museum.ArchiveRoute(route);
+Console.WriteLine($"История посещений: {museum.GetVisitor(visitor).GetVisitHistory().Count}");
+museum.MoveExhibit(audio.Id, second);
 museum.ShowHall(hall);
 museum.ShowHall(second);
-ShowResult("Архивирование картины", museum.ArchiveExhibit(painting.Id));
-ShowResult("Просмотр архивной", painting.View());
-ShowResult("Размещение архивной", museum.PlaceExhibit(painting.Id, hall));
+Attempt("Архивирование картины", () => museum.ArchiveExhibit(painting.Id));
+Attempt("Просмотр архивной", () => painting.View());
+Attempt("Размещение архивной", () => museum.PlaceExhibit(painting.Id, hall));
 museum.ShowCatalog();
 ShowResult("Картина в каталоге", museum.FindExhibit(painting.Id) is not null);
 
