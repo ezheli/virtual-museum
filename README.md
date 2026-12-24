@@ -8,13 +8,13 @@
 
 ## C++20
 
-ЛР 3. Управление памятью и владение объектами.
+ЛР 4. Наследование и копирование экспонатов.
 
 Для сборки нужны Visual Studio Community 2022 и инструменты MSVC x64. Точка входа — `cpp/main.cpp`.
 
 ```powershell
 cmd /d /c cpp\build.cmd
-.\cpp\build\museum.exe
+.\build\museum.exe
 ```
 
 ## C# / .NET 10
