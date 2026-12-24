@@ -3,9 +3,12 @@
 #include "Museum.hpp"
 #include "MuseumException.hpp"
 #include "Visit.hpp"
+#include "DurationStatistics.hpp"
+#include "ExhibitSelection.hpp"
 #include <iostream>
 #include <utility>
 #ifdef _WIN32
+#define NOMINMAX
 #include <windows.h>
 #endif
 
@@ -52,6 +55,40 @@ int main() {
         audio->Present();
         Attempt("Фрагмент 10-30", [&] { return audio->PlayFragment(10, 30); });
         Attempt("Фрагмент 80-100", [&] { return audio->PlayFragment(80, 100); });
+        std::cout << "\n=== ЛР 6: статический полиморфизм ===\n";
+        std::cout << "По ID: " << museum.FindExhibit(painting->GetId())->GetTitle() << '\n';
+        std::cout << "По названию: " << museum.FindExhibit(audio->GetTitle())->GetId() << '\n';
+        ShowResult("Отсутствующее название", !museum.FindExhibit("Неизвестный экспонат"));
+        ViewingDuration imageTime(painting->GetRecommendedDuration()), audioTime(audio->GetRecommendedDuration());
+        auto total = imageTime + audioTime;
+        std::cout << "Сложение: " << imageTime << " + " << audioTime << " = " << total << '\n';
+        total += ViewingDuration(30);
+        std::cout << "+= 30 с: " << total << '\n';
+        std::cout << "Сравнение: == " << (total == ViewingDuration(240))
+                  << ", < " << (imageTime < audioTime) << ", == разных " << (imageTime == audioTime) << '\n';
+        Attempt("Переполнение длительности", [&] {
+            auto maximum = ViewingDuration(std::numeric_limits<int>::max());
+            maximum += ViewingDuration(1);
+            return true;
+        });
+        std::cout << "Вывод через BaseExhibit: " << static_cast<const BaseExhibit&>(*painting)
+                  << "\n" << static_cast<const BaseExhibit&>(*audio) << '\n';
+        std::cout << "Среднее int: " << AverageDuration({90, 120})
+                  << "; double: " << AverageDuration({90.5, 120.5}) << '\n';
+        // AverageDuration({std::string("90"), std::string("120")}); // Ошибка: DurationNumber.
+
+        ExhibitSelection<ImageExhibit> images;
+        ExhibitSelection<AudioExhibit> recordings;
+        images.Add(painting);
+        recordings.Add(audio);
+        std::cout << "Подборка изображений, поиск ID: " << images.FindBy(painting->GetId(), &ImageExhibit::GetId)->GetTitle() << '\n';
+        std::cout << "Подборка аудио, поиск названия: " << recordings.FindBy(audio->GetTitle(), &AudioExhibit::GetTitle)->GetTitle() << '\n';
+        std::cout << "До 100 с: изображения = " << images.GetFiltered(ViewingDuration(100)).size()
+                  << ", аудио = " << recordings.GetFiltered(ViewingDuration(100)).size() << '\n';
+        Attempt("Повтор в подборке", [&] { images.Add(painting); return true; });
+        ShowResult("Удаление из подборки", recordings.Remove(audio->GetId()));
+        ShowResult("Аудио осталось в музее", static_cast<bool>(museum.FindExhibit(audio->GetId())));
+        std::cout << "=== Продолжение сценариев ЛР 5 ===\n";
         BaseExhibit& base = *painting;
         std::cout << "Раннее: " << base.TypeLabel() << " / " << painting->TypeLabel() << '\n';
         std::cout << "Позднее: " << base.Describe() << '\n';
@@ -163,4 +200,3 @@ int main() {
     }
     std::cout << "lock после уничтожения: " << static_cast<bool>(observer.lock()) << '\n';
 }
-
