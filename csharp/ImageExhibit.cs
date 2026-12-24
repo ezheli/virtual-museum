@@ -7,7 +7,7 @@ public sealed class ImageExhibit : BaseExhibit, IPreviewable
     public ImageExhibit() : this("Без названия", "", "Неизвестен", "Неизвестен",
         new ViewingDuration(60), new ExhibitMaterial("material", "Описание"), 100, 100, 200)
     {
-        Console.WriteLine("ImageExhibit: конструктор по умолчанию");
+        if (Diagnostics.TraceLifetime) Console.WriteLine("ImageExhibit: конструктор по умолчанию");
     }
 
     public ImageExhibit(string title, string description, string author, string period,
@@ -19,7 +19,7 @@ public sealed class ImageExhibit : BaseExhibit, IPreviewable
         this.width = width;
         this.height = height;
         this.maxZoom = maxZoom;
-        Console.WriteLine("ImageExhibit: конструктор с параметрами");
+        if (Diagnostics.TraceLifetime) Console.WriteLine("ImageExhibit: конструктор с параметрами");
     }
 
     public ImageExhibit(ImageExhibit other) : base(other)
@@ -27,7 +27,7 @@ public sealed class ImageExhibit : BaseExhibit, IPreviewable
         width = other.width;
         height = other.height;
         maxZoom = other.maxZoom;
-        Console.WriteLine("ImageExhibit: копирование");
+        if (Diagnostics.TraceLifetime) Console.WriteLine("ImageExhibit: копирование");
     }
 
     public new string TypeLabel() => "ImageExhibit";
@@ -37,7 +37,7 @@ public sealed class ImageExhibit : BaseExhibit, IPreviewable
         Console.WriteLine($"Предпросмотр изображения: {Title}");
     }
 
-    public override string Describe() => base.Describe() + $"; изображение {width}x{height}";
+    public override string Describe() => base.Describe() + $"; изображение {width}x{height}, до {maxZoom}%";
     protected override void PresentMaterial() => Console.WriteLine($"Изображение: {Title} / {Caption}");
     public override BaseExhibit Clone() => new ImageExhibit(this);
 
@@ -49,4 +49,3 @@ public sealed class ImageExhibit : BaseExhibit, IPreviewable
         return true;
     }
 }
-

@@ -25,14 +25,14 @@ public abstract class BaseExhibit : IComparable<BaseExhibit>, IComparable
         CreationPeriod = period;
         RecommendedDuration = duration;
         this.material = material ?? throw new MuseumException("Материал не задан.");
-        Console.WriteLine($"BaseExhibit: конструктор с параметрами #{Id}");
+        if (Diagnostics.TraceLifetime) Console.WriteLine($"BaseExhibit: конструктор с параметрами #{Id}");
     }
 
     protected BaseExhibit(BaseExhibit other)
         : this(other.Title, other.Description, other.Author, other.CreationPeriod,
                other.RecommendedDuration, other.material.Clone())
     {
-        Console.WriteLine($"BaseExhibit: копирование #{other.Id} -> #{Id}");
+        if (Diagnostics.TraceLifetime) Console.WriteLine($"BaseExhibit: копирование #{other.Id} -> #{Id}");
     }
 
     public static int GenerateId() => ++lastId;
@@ -115,4 +115,3 @@ public abstract class BaseExhibit : IComparable<BaseExhibit>, IComparable
     public override int GetHashCode() => HashCode.Combine(GetType(), Title, Author, CreationPeriod);
     public override string ToString() => Describe();
 }
-

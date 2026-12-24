@@ -15,8 +15,12 @@ public sealed class Museum
     {
         Name = name;
         Description = description;
-        Console.WriteLine($"Museum: {Name}");
+        if (Diagnostics.TraceLifetime) Console.WriteLine($"Museum: {Name}");
     }
+
+    public IEnumerable<Hall> Halls => halls.Values;
+    public IReadOnlyList<TourRoute> Routes => routes.AsReadOnly();
+    public IReadOnlyList<Visitor> Visitors => visitors.AsReadOnly();
 
     public void ShowCatalog()
     {

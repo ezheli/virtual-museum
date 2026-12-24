@@ -14,14 +14,14 @@ public sealed class AudioExhibit : BaseExhibit, IPreviewable
             throw new MuseumException("Недопустимая длительность аудиозаписи или осмотра.");
         this.audioLength = audioLength;
         this.narrator = narrator;
-        Console.WriteLine("AudioExhibit: конструктор с параметрами");
+        if (Diagnostics.TraceLifetime) Console.WriteLine("AudioExhibit: конструктор с параметрами");
     }
 
     public AudioExhibit(AudioExhibit other) : base(other)
     {
         audioLength = other.audioLength;
         narrator = other.narrator;
-        Console.WriteLine("AudioExhibit: копирование");
+        if (Diagnostics.TraceLifetime) Console.WriteLine("AudioExhibit: копирование");
     }
 
     public new string TypeLabel() => "AudioExhibit";
@@ -31,7 +31,7 @@ public sealed class AudioExhibit : BaseExhibit, IPreviewable
         Console.WriteLine($"Предпросмотр аудио: {Title}");
     }
 
-    public override string Describe() => $"Аудио: {Title}; диктор {narrator}; {audioLength} сек.";
+    public override string Describe() => $"{DescribeCommon()}; аудио; диктор {narrator}; {audioLength} сек.";
     protected override void PresentMaterial() => Console.WriteLine($"Аудиозапись: {Title} / {Caption}");
     public override BaseExhibit Clone() => new AudioExhibit(this);
 
@@ -43,4 +43,3 @@ public sealed class AudioExhibit : BaseExhibit, IPreviewable
         return true;
     }
 }
-

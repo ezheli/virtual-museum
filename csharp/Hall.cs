@@ -12,7 +12,7 @@ public sealed class Hall
     {
         Name = name;
         Description = description;
-        Console.WriteLine($"Hall: {Name}");
+        if (Diagnostics.TraceLifetime) Console.WriteLine($"Hall: {Name}");
     }
 
     internal void AddExhibit(BaseExhibit exhibit) => exhibits.Add(exhibit);

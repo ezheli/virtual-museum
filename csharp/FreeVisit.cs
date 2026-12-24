@@ -7,6 +7,7 @@ public sealed class FreeVisit : BaseVisit
 
     internal FreeVisit(Museum museum, int visitorId) : base(museum, visitorId) {}
 
+    public int? CurrentHall => currentHallId;
     public bool EnterHall(int hallId)
     {
         RequireActive();
@@ -19,6 +20,14 @@ public sealed class FreeVisit : BaseVisit
     {
         RequireActive();
         return currentHallId is int id ? Museum.GetHall(id).GetDisplayedExhibits() : [];
+    }
+
+    public BaseExhibit GetAvailableExhibit(int id)
+    {
+        RequireActive();
+        CheckView(id);
+        return Museum.FindExhibit(id) is { IsAvailable: true } exhibit
+            ? exhibit : throw new MuseumException("Экспонат недоступен для просмотра.");
     }
 
     protected override void CheckView(int exhibitId)

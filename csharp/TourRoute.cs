@@ -25,6 +25,7 @@ public sealed class TourRoute
     {
         RequireDraft();
         if (exhibit is null || ContainsExhibit(exhibit.Id)) throw new MuseumException("Экспонат отсутствует или уже в маршруте.");
+        _ = new ViewingDuration(GetEstimatedDuration()) + exhibit.RecommendedDuration;
         exhibits.AddLast(exhibit);
     }
 

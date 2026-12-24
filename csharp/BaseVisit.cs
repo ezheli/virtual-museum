@@ -15,7 +15,12 @@ public abstract class BaseVisit
 
     protected BaseVisit(Museum museum, int visitorId) { Museum = museum; VisitorId = visitorId; }
 
-    internal void Start() { startTime = DateTimeOffset.UtcNow; Status = VisitStatus.Active; }
+    internal void Start()
+    {
+        if (Status != VisitStatus.Created) throw new MuseumException("Повторный запуск посещения запрещён.");
+        startTime = DateTimeOffset.UtcNow;
+        Status = VisitStatus.Active;
+    }
 
     protected void RequireActive()
     {

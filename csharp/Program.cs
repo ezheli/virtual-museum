@@ -1,7 +1,13 @@
 using VirtualMuseum;
 using Duration = VirtualMuseum.ViewingDuration;
 
-Console.OutputEncoding = System.Text.Encoding.UTF8;
+Console.InputEncoding = Console.OutputEncoding = new System.Text.UTF8Encoding(false);
+if (args.FirstOrDefault() != "--labs")
+{
+    new MuseumConsole().Run(args.FirstOrDefault() == "--empty");
+    return;
+}
+Diagnostics.TraceLifetime = true;
 
 static void ShowResult(string action, bool result) =>
     Console.WriteLine($"{action}: {(result ? "успех" : "отказ")}");
