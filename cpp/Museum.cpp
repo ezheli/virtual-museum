@@ -1,7 +1,7 @@
 #include "Museum.hpp"
+
 #include "Exhibit.hpp"
 
-#include <algorithm>
 #include <iostream>
 #include <utility>
 
@@ -21,9 +21,9 @@ Museum::Museum(std::string name, std::string description,
 
 Museum::~Museum()
 {
-    for (Exhibit* exhibit : exhibits_)
+    for (const auto& exhibit : exhibits_)
     {
-        exhibit->museum_ = nullptr;
+        exhibit->museumId_ = 0;
     }
     std::cout << "Уничтожен музей #" << id_ << " «" << name_ << "»\n";
 }
@@ -33,14 +33,14 @@ int Museum::GetId() const
     return id_;
 }
 
-const Hall& Museum::GetHall() const
+void Museum::ShowHall() const
 {
-    return hall_;
+    hall_.ShowExhibits();
 }
 
-bool Museum::CheckMembership(const Exhibit& exhibit) const
+bool Museum::CheckMembership(const std::shared_ptr<Exhibit>& exhibit) const
 {
-    if (exhibit.museum_ != this)
+    if (!exhibit || exhibit->museumId_ != id_)
     {
         std::cout << "Отказ: экспонат не зарегистрирован в этом музее.\n";
         return false;
@@ -48,46 +48,40 @@ bool Museum::CheckMembership(const Exhibit& exhibit) const
     return true;
 }
 
-bool Museum::RegisterExhibit(Exhibit& exhibit)
+bool Museum::RegisterExhibit(const std::shared_ptr<Exhibit>& exhibit)
 {
-    if (exhibit.museum_ != nullptr || exhibit.GetStatus() == ExhibitStatus::Archived)
+    if (!exhibit || exhibit->museumId_ != 0 || exhibit->GetStatus() == ExhibitStatus::Archived)
     {
-        std::cout << "Отказ: экспонат уже зарегистрирован или архивирован.\n";
+        std::cout << "Отказ: экспонат отсутствует, уже зарегистрирован или архивирован.\n";
         return false;
     }
-    exhibits_.push_back(&exhibit);
-    exhibit.museum_ = this;
-    std::cout << "Зарегистрирован экспонат «" << exhibit.GetTitle() << "»\n";
+    exhibits_.push_back(exhibit);
+    exhibit->museumId_ = id_;
+    std::cout << "Зарегистрирован экспонат «" << exhibit->GetTitle() << "»\n";
     return true;
 }
 
-bool Museum::PlaceExhibit(Exhibit& exhibit)
+bool Museum::PlaceExhibit(const std::shared_ptr<Exhibit>& exhibit)
 {
     return CheckMembership(exhibit) && hall_.AddExhibit(exhibit);
 }
 
-bool Museum::DisplayExhibit(Exhibit& exhibit)
+bool Museum::DisplayExhibit(const std::shared_ptr<Exhibit>& exhibit)
 {
-    return CheckMembership(exhibit) && exhibit.Display();
+    return CheckMembership(exhibit) && exhibit->Display();
 }
 
-bool Museum::ArchiveExhibit(Exhibit& exhibit)
+bool Museum::ArchiveExhibit(const std::shared_ptr<Exhibit>& exhibit)
 {
-    return CheckMembership(exhibit) && exhibit.Archive();
-}
-
-void Museum::UnregisterExhibit(Exhibit& exhibit)
-{
-    if (exhibit.hall_ == &hall_)
+    if (!CheckMembership(exhibit) || !exhibit->Archive())
     {
-        hall_.DetachExhibit(exhibit);
+        return false;
     }
-    const auto position = std::find(exhibits_.begin(), exhibits_.end(), &exhibit);
-    if (position != exhibits_.end())
+    if (hall_.ContainsExhibit(exhibit))
     {
-        exhibits_.erase(position);
+        hall_.RemoveExhibit(exhibit);
     }
-    exhibit.museum_ = nullptr;
+    return true;
 }
 
 void Museum::ShowCatalog() const
@@ -97,7 +91,7 @@ void Museum::ShowCatalog() const
     {
         std::cout << "  Каталог пуст.\n";
     }
-    for (const Exhibit* exhibit : exhibits_)
+    for (const auto& exhibit : exhibits_)
     {
         exhibit->Describe();
     }

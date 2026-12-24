@@ -1,8 +1,5 @@
 #include "Exhibit.hpp"
 
-#include "Hall.hpp"
-#include "Museum.hpp"
-
 #include <iostream>
 #include <utility>
 
@@ -20,10 +17,6 @@ Exhibit::Exhibit(std::string title, std::string description)
 
 Exhibit::~Exhibit()
 {
-    if (museum_ != nullptr)
-    {
-        museum_->UnregisterExhibit(*this);
-    }
     std::cout << "Уничтожен экспонат #" << id_ << " «" << title_ << "»\n";
 }
 
@@ -32,7 +25,7 @@ int Exhibit::GetId() const
     return id_;
 }
 
-const std::string& Exhibit::GetTitle() const
+std::string Exhibit::GetTitle() const
 {
     return title_;
 }
@@ -44,12 +37,12 @@ ExhibitStatus Exhibit::GetStatus() const
 
 bool Exhibit::IsAvailable() const
 {
-    return status_ == ExhibitStatus::Displayed && hall_ != nullptr;
+    return status_ == ExhibitStatus::Displayed && hallId_ != 0;
 }
 
 bool Exhibit::Display()
 {
-    if (status_ != ExhibitStatus::Created || hall_ == nullptr)
+    if (status_ != ExhibitStatus::Created || hallId_ == 0)
     {
         std::cout << "Отказ: выставить можно только созданный экспонат в зале.\n";
         return false;
@@ -67,17 +60,13 @@ bool Exhibit::Archive()
         return false;
     }
     status_ = ExhibitStatus::Archived;
-    if (hall_ != nullptr)
-    {
-        hall_->RemoveExhibit(*this);
-    }
     std::cout << "Архивирован экспонат «" << title_ << "»\n";
     return true;
 }
 
 void Exhibit::Describe() const
 {
-    const char* statusText = "Создан";
+    std::string statusText = "Создан";
     switch (status_)
     {
     case ExhibitStatus::Created: break;
@@ -85,7 +74,7 @@ void Exhibit::Describe() const
     case ExhibitStatus::Archived: statusText = "Архивирован"; break;
     }
     std::cout << "#" << id_ << " «" << title_ << "» | " << statusText
-              << " | Зал: " << (hall_ != nullptr ? hall_->GetName() : "отсутствует") << '\n';
+              << " | Зал: " << (hallId_ != 0 ? hallName_ : "отсутствует") << '\n';
 }
 
 bool Exhibit::View() const

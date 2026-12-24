@@ -15,14 +15,14 @@ enum class ExhibitStatus
 class Exhibit
 {
 public:
-    Exhibit(std::string title, std::string description);
+    Exhibit(std::string title = "Учебный экспонат", std::string description = "Материал для демонстрации массива.");
     ~Exhibit();
 
     Exhibit(const Exhibit&) = delete;
     Exhibit& operator=(const Exhibit&) = delete;
 
     int GetId() const;
-    const std::string& GetTitle() const;
+    std::string GetTitle() const;
     ExhibitStatus GetStatus() const;
     bool IsAvailable() const;
     void Describe() const;
@@ -40,6 +40,7 @@ private:
     std::string title_;
     std::string description_;
     ExhibitStatus status_ = ExhibitStatus::Created;
-    Museum* museum_ = nullptr;
-    Hall* hall_ = nullptr;
+    int museumId_ = 0;
+    int hallId_ = 0;
+    std::string hallName_;
 };

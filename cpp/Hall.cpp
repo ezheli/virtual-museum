@@ -1,4 +1,5 @@
 #include "Hall.hpp"
+
 #include "Exhibit.hpp"
 
 #include <algorithm>
@@ -19,17 +20,16 @@ Hall::Hall(std::string name, std::string description)
 
 Hall::~Hall()
 {
-    // Убираем связи, не удаляя экспонаты, принадлежащие внешнему коду.
-    while (!exhibits_.empty())
+    for (const auto& observer : exhibits_)
     {
-        Exhibit& exhibit = *exhibits_.back();
-        if (exhibit.IsAvailable())
+        if (auto exhibit = observer.lock())
         {
-            exhibit.Archive();
-        }
-        else
-        {
-            DetachExhibit(exhibit);
+            if (exhibit->IsAvailable())
+            {
+                exhibit->Archive();
+            }
+            exhibit->hallId_ = 0;
+            exhibit->hallName_.clear();
         }
     }
     std::cout << "Уничтожен зал #" << id_ << " «" << name_ << "»\n";
@@ -40,48 +40,50 @@ int Hall::GetId() const
     return id_;
 }
 
-const std::string& Hall::GetName() const
+std::string Hall::GetName() const
 {
     return name_;
 }
 
-bool Hall::ContainsExhibit(const Exhibit& exhibit) const
+bool Hall::ContainsExhibit(const std::shared_ptr<Exhibit>& exhibit) const
 {
-    return std::find(exhibits_.begin(), exhibits_.end(), &exhibit) != exhibits_.end();
+    return exhibit && exhibit->hallId_ == id_;
 }
 
-bool Hall::AddExhibit(Exhibit& exhibit)
+bool Hall::AddExhibit(const std::shared_ptr<Exhibit>& exhibit)
 {
-    if (exhibit.hall_ != nullptr || exhibit.GetStatus() == ExhibitStatus::Archived)
+    if (!exhibit || exhibit->hallId_ != 0 || exhibit->GetStatus() == ExhibitStatus::Archived)
     {
-        std::cout << "Отказ: экспонат уже размещён или архивирован.\n";
+        std::cout << "Отказ: экспонат отсутствует, уже размещён или архивирован.\n";
         return false;
     }
-    exhibits_.push_back(&exhibit);
-    exhibit.hall_ = this;
-    std::cout << "Размещён экспонат «" << exhibit.GetTitle() << "» в зале «" << name_ << "»\n";
+    auto hallName = name_;
+    exhibits_.push_back(exhibit);
+    exhibit->hallName_ = std::move(hallName);
+    exhibit->hallId_ = id_;
+    std::cout << "Размещён экспонат «" << exhibit->GetTitle() << "» в зале «" << name_ << "»\n";
     return true;
 }
 
-bool Hall::RemoveExhibit(Exhibit& exhibit)
+bool Hall::RemoveExhibit(const std::shared_ptr<Exhibit>& exhibit)
 {
-    if (!ContainsExhibit(exhibit) || exhibit.IsAvailable())
+    if (!ContainsExhibit(exhibit) || exhibit->IsAvailable())
     {
         std::cout << "Отказ: экспонат отсутствует в зале или ещё выставлен.\n";
         return false;
     }
-    DetachExhibit(exhibit);
-    return true;
-}
 
-void Hall::DetachExhibit(Exhibit& exhibit)
-{
-    const auto position = std::find(exhibits_.begin(), exhibits_.end(), &exhibit);
-    if (position != exhibits_.end())
+    const auto position = std::find_if(exhibits_.begin(), exhibits_.end(),
+        [&exhibit](const auto& observer) { return observer.lock() == exhibit; });
+    if (position == exhibits_.end())
     {
-        exhibits_.erase(position);
-        exhibit.hall_ = nullptr;
+        return false;
     }
+
+    exhibits_.erase(position);
+    exhibit->hallId_ = 0;
+    exhibit->hallName_.clear();
+    return true;
 }
 
 void Hall::ShowExhibits() const
@@ -91,8 +93,11 @@ void Hall::ShowExhibits() const
     {
         std::cout << "  Зал пуст.\n";
     }
-    for (const Exhibit* exhibit : exhibits_)
+    for (const auto& observer : exhibits_)
     {
-        exhibit->Describe();
+        if (auto exhibit = observer.lock())
+        {
+            exhibit->Describe();
+        }
     }
 }
