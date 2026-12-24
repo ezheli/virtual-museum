@@ -1,6 +1,8 @@
 #include "ImageExhibit.hpp"
 #include "AudioExhibit.hpp"
 #include "Museum.hpp"
+#include "MuseumException.hpp"
+#include "Visit.hpp"
 #include <iostream>
 #include <utility>
 #ifdef _WIN32
@@ -10,6 +12,15 @@
 void ShowResult(const std::string& action, bool result) {
     std::cout << action << ": " << (result ? "успех" : "отказ") << '\n';
 }
+template<class Action>
+void Attempt(const std::string& action, Action operation) {
+    try { ShowResult(action, operation()); }
+    catch (const MuseumException& error) {
+        std::cout << action << ": MuseumException: " << error.what() << '\n';
+    }
+}
+void ShowPreview(const IPreviewable& exhibit) { exhibit.Preview(); }
+
 int main() {
 #ifdef _WIN32
     SetConsoleOutputCP(CP_UTF8);
@@ -22,30 +33,82 @@ int main() {
         Museum museum("Виртуальный музей", "Бесплатное посещение");
         int hall = museum.AddHall("Пейзажи", "Изобразительное искусство");
         int second = museum.AddHall("Аудиозал", "Записи");
-        ShowResult("Размещение до регистрации", museum.PlaceExhibit(painting->GetId(), hall));
-        ShowResult("Регистрация картины", museum.RegisterExhibit(painting));
-        ShowResult("Повторная регистрация", museum.RegisterExhibit(painting));
-        ShowResult("Чужой ID", museum.PlaceExhibit(99999, hall));
-        ShowResult("Архивирование до выставления", museum.ArchiveExhibit(painting->GetId()));
-        ShowResult("Выставление без зала", museum.DisplayExhibit(painting->GetId()));
-        ShowResult("Размещение картины", museum.PlaceExhibit(painting->GetId(), hall));
-        ShowResult("Повторное размещение", museum.PlaceExhibit(painting->GetId(), second));
-        ShowResult("Выставление картины", museum.DisplayExhibit(painting->GetId()));
+        Attempt("Размещение до регистрации", [&] { return museum.PlaceExhibit(painting->GetId(), hall); });
+        Attempt("Регистрация картины", [&] { return museum.RegisterExhibit(painting); });
+        Attempt("Повторная регистрация", [&] { return museum.RegisterExhibit(painting); });
+        Attempt("Чужой ID", [&] { return museum.PlaceExhibit(99999, hall); });
+        Attempt("Архивирование до выставления", [&] { return museum.ArchiveExhibit(painting->GetId()); });
+        Attempt("Выставление без зала", [&] { return museum.DisplayExhibit(painting->GetId()); });
+        Attempt("Размещение картины", [&] { return museum.PlaceExhibit(painting->GetId(), hall); });
+        Attempt("Повторное размещение", [&] { return museum.PlaceExhibit(painting->GetId(), second); });
+        Attempt("Выставление картины", [&] { return museum.DisplayExhibit(painting->GetId()); });
         painting->Present();
-        ShowResult("Увеличение 200%", painting->Zoom(200));
-        ShowResult("Увеличение 400%", painting->Zoom(400));
-        ShowResult("Регистрация аудио", museum.RegisterExhibit(audio));
-        ShowResult("Размещение аудио", museum.PlaceExhibit(audio->GetId(), hall));
-        ShowResult("Выставление аудио", museum.DisplayExhibit(audio->GetId()));
-        ShowResult("Перемещение аудио", museum.MoveExhibit(audio->GetId(), second));
+        Attempt("Увеличение 200%", [&] { return painting->Zoom(200); });
+        Attempt("Увеличение 400%", [&] { return painting->Zoom(400); });
+        Attempt("Регистрация аудио", [&] { return museum.RegisterExhibit(audio); });
+        Attempt("Размещение аудио", [&] { return museum.PlaceExhibit(audio->GetId(), hall); });
+        Attempt("Выставление аудио", [&] { return museum.DisplayExhibit(audio->GetId()); });
+        Attempt("Перемещение аудио", [&] { return museum.MoveExhibit(audio->GetId(), second); });
         audio->Present();
-        ShowResult("Фрагмент 10-30", audio->PlayFragment(10, 30));
-        ShowResult("Фрагмент 80-100", audio->PlayFragment(80, 100));
+        Attempt("Фрагмент 10-30", [&] { return audio->PlayFragment(10, 30); });
+        Attempt("Фрагмент 80-100", [&] { return audio->PlayFragment(80, 100); });
+        BaseExhibit& base = *painting;
+        std::cout << "Раннее: " << base.TypeLabel() << " / " << painting->TypeLabel() << '\n';
+        std::cout << "Позднее: " << base.Describe() << '\n';
+        ShowPreview(*painting); ShowPreview(*audio);
+        std::cout << "dynamic_cast: изображение = " << (dynamic_cast<ImageExhibit*>(&base) != nullptr)
+                  << ", аудио = " << (dynamic_cast<AudioExhibit*>(&base) != nullptr) << '\n';
+
+        museum.MoveExhibit(audio->GetId(), hall);
+        int visitor = museum.RegisterVisitor("Мария");
+        auto& free = museum.StartFreeVisit(visitor);
+        Attempt("Чужой зал", [&] { return free.EnterHall(99999); });
+        free.EnterHall(hall);
+        std::cout << "ShortestFirst: " << free.GetRecommendedExhibit()->GetTitle() << '\n';
+        free.SetRecommendationPolicy(std::make_unique<AlphabeticalOrder>());
+        std::cout << "AlphabeticalOrder: " << free.GetRecommendedExhibit()->GetTitle() << '\n';
+        Attempt("Второе активное посещение", [&] { museum.StartFreeVisit(visitor); return true; });
+        free.ViewExhibit(audio->GetId());
+        std::cout << "После просмотра: " << free.GetRecommendedExhibit()->GetTitle() << '\n';
+        free.ViewExhibit(audio->GetId());
+        free.Finish();
+        Attempt("Просмотр после завершения", [&] { return free.ViewExhibit(audio->GetId()); });
+
+        int route = museum.CreateRoute("Знакомство", "Два экспоната");
+        Attempt("Публикация пустого маршрута", [&] { return museum.PublishRoute(route); });
+        auto unshown = std::make_shared<ImageExhibit>();
+        museum.RegisterExhibit(unshown);
+        museum.AddRouteExhibit(route, unshown->GetId());
+        Attempt("Публикация с невыставленным экспонатом", [&] { return museum.PublishRoute(route); });
+        museum.GetRoute(route).RemoveExhibit(unshown->GetId());
+        museum.AddRouteExhibit(route, painting->GetId());
+        museum.AddRouteExhibit(route, audio->GetId());
+        Attempt("Повтор экспоната в маршруте", [&] { return museum.AddRouteExhibit(route, audio->GetId()); });
+        museum.GetRoute(route).MoveExhibit(audio->GetId(), 0);
+        museum.GetRoute(route).MoveExhibit(painting->GetId(), 0);
+        std::cout << "Длительность маршрута: " << museum.GetRoute(route).GetEstimatedDuration() << '\n';
+        museum.PublishRoute(route);
+        auto& guided = museum.StartGuidedVisit(visitor, route);
+        Attempt("Архивирование маршрута с экскурсией", [&] { return museum.ArchiveRoute(route); });
+        Attempt("Архивирование экспоната в маршруте", [&] { return museum.ArchiveExhibit(painting->GetId()); });
+        Attempt("Просмотр вне порядка", [&] { return guided.ViewExhibit(audio->GetId()); });
+        Attempt("Раннее завершение экскурсии", [&] { return guided.Finish(); });
+        std::cout << "Прогресс после отказов: " << guided.GetProgress() << '\n';
+        std::cout << "Текущий зал экскурсии: " << *guided.GetCurrentHall() << '\n';
+        guided.ViewExhibit(painting->GetId());
+        guided.ViewExhibit(audio->GetId());
+        guided.Finish();
+        auto& cancelled = museum.StartGuidedVisit(visitor, route);
+        cancelled.Cancel();
+        Attempt("Просмотр после прерывания", [&] { return cancelled.ViewExhibit(painting->GetId()); });
+        museum.ArchiveRoute(route);
+        std::cout << "История посещений: " << museum.GetVisitor(visitor).GetVisitHistory().size() << '\n';
+        museum.MoveExhibit(audio->GetId(), second);
         museum.ShowHall(hall);
         museum.ShowHall(second);
-        ShowResult("Архивирование картины", museum.ArchiveExhibit(painting->GetId()));
-        ShowResult("Просмотр архивной", painting->View());
-        ShowResult("Размещение архивной", museum.PlaceExhibit(painting->GetId(), hall));
+        Attempt("Архивирование картины", [&] { return museum.ArchiveExhibit(painting->GetId()); });
+        Attempt("Просмотр архивной", [&] { return painting->View(); });
+        Attempt("Размещение архивной", [&] { return museum.PlaceExhibit(painting->GetId(), hall); });
         museum.ShowCatalog();
         ShowResult("Картина в каталоге", static_cast<bool>(museum.FindExhibit(painting->GetId())));
         std::cout << "Владельцы картины: " << painting.use_count() << '\n';
