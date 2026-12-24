@@ -6,6 +6,11 @@
 #include "DurationStatistics.hpp"
 #include "ExhibitSelection.hpp"
 #include <iostream>
+#include <algorithm>
+#include <ranges>
+#include <span>
+#include <iterator>
+#include <tuple>
 #include <utility>
 #ifdef _WIN32
 #define NOMINMAX
@@ -23,6 +28,66 @@ void Attempt(const std::string& action, Action operation) {
     }
 }
 void ShowPreview(const IPreviewable& exhibit) { exhibit.Preview(); }
+
+void ShowCollectionDemo(const Museum& museum, int paintingId, int audioId) {
+    std::cout << "\n=== ЛР 7: коллекции и алгоритмы ===\n";
+    const auto counts = museum.GetStatusCounts();
+    std::cout << "Статусы (создан/выставлен/архив): " << counts[0] << '/' << counts[1] << '/' << counts[2] << '\n';
+    const auto catalog = museum.GetCatalog();
+    const auto byDuration = [](const auto& a, const auto& b) {
+        return std::pair(a->GetRecommendedDuration(), a->GetId()) <
+               std::pair(b->GetRecommendedDuration(), b->GetId());
+    };
+    std::cout << "min_element / max_element: "
+              << (*std::min_element(catalog.begin(), catalog.end(), byDuration))->GetTitle()
+              << " / " << (*std::max_element(catalog.begin(), catalog.end(), byDuration))->GetTitle() << '\n';
+    std::cout << "variant ID: " << museum.Search(ExhibitQuery{paintingId})->GetTitle()
+              << "; название: " << museum.Search(ExhibitQuery{std::string("Голос музея")})->GetId() << '\n';
+    ShowResult("variant: отсутствующий ID", !museum.Search(ExhibitQuery{-1}));
+    std::cout << "copy: " << catalog.size() << '\n';
+    const auto displayed = [](const auto& item) { return item->IsAvailable(); };
+    std::vector<std::shared_ptr<BaseExhibit>> available;
+    std::copy_if(catalog.begin(), catalog.end(), std::back_inserter(available), displayed);
+    std::cout << "copy_if: " << available.size() << '\n';
+    std::sort(available.begin(), available.end(), [](const auto& a, const auto& b) {
+        return std::tuple(a->GetTitle(), a->GetId()) < std::tuple(b->GetTitle(), b->GetId());
+    });
+    std::cout << "sort:";
+    for (const auto& exhibit : available) std::cout << ' ' << exhibit->GetTitle();
+    std::cout << '\n';
+    {
+        std::span<const std::shared_ptr<BaseExhibit>> page(available);
+        std::cout << "span (первая строка): " << page.first(1).front()->GetTitle() << '\n';
+    }
+    auto titleOf = [](const auto& exhibit) { return exhibit->GetTitle(); };
+    std::vector<int> ids;
+    std::transform(available.begin(), available.end(), std::back_inserter(ids),
+        [](const auto& exhibit) { return exhibit->GetId(); });
+    std::cout << "transform: ID";
+    for (int id : ids) std::cout << ' ' << id;
+    std::cout << "\nviews::filter + transform:";
+    for (const auto& title : catalog | std::views::filter(displayed) | std::views::transform(titleOf))
+        std::cout << ' ' << title;
+    std::cout << '\n';
+    ShowResult("find: картина в списке ID", std::find(ids.begin(), ids.end(), paintingId) != ids.end());
+    std::cout << "find_if: " << museum.FindExhibit(audioId)->GetTitle() << '\n';
+    ids.erase(std::remove(ids.begin(), ids.end(), paintingId), ids.end());
+    std::cout << "erase по значению: " << ids.size() << '\n';
+    available.erase(std::remove_if(available.begin(), available.end(), [audioId](const auto& exhibit) {
+        return exhibit->GetId() == audioId;
+    }), available.end());
+    std::cout << "erase_if по условию: " << available.size() << '\n';
+    ShowResult("any_of: есть выставленные", std::any_of(catalog.begin(), catalog.end(), displayed));
+    int limit = 100;
+    auto byValue = [limit](const auto& exhibit) { return exhibit->GetRecommendedDuration() <= limit; };
+    auto byReference = [&limit](const auto& exhibit) { return exhibit->GetRecommendedDuration() <= limit; };
+    limit = 150;
+    auto audio = museum.FindExhibit(audioId);
+    std::cout << "Захват значения / ссылки после изменения 100 -> 150: "
+              << byValue(audio) << " / " << byReference(audio) << '\n';
+    auto sizeOf = [](const auto& collection) { return collection.size(); };
+    std::cout << "Обобщённая лямбда array/vector: " << sizeOf(counts) << '/' << sizeOf(catalog) << '\n';
+}
 
 int main() {
 #ifdef _WIN32
@@ -85,6 +150,10 @@ int main() {
         std::cout << "Подборка аудио, поиск названия: " << recordings.FindBy(audio->GetTitle(), &AudioExhibit::GetTitle)->GetTitle() << '\n';
         std::cout << "До 100 с: изображения = " << images.GetFiltered(ViewingDuration(100)).size()
                   << ", аудио = " << recordings.GetFiltered(ViewingDuration(100)).size() << '\n';
+        std::cout << "Фильтр std::function до замены: " << images.GetFiltered(ViewingDuration(200)).size() << '\n';
+        images.SetFilter([](const ImageExhibit& item) { return item.GetRecommendedDuration() < 60; });
+        std::cout << "Фильтр std::function после замены: " << images.GetFiltered(ViewingDuration(200)).size() << '\n';
+        ShowCollectionDemo(museum, painting->GetId(), audio->GetId());
         Attempt("Повтор в подборке", [&] { images.Add(painting); return true; });
         ShowResult("Удаление из подборки", recordings.Remove(audio->GetId()));
         ShowResult("Аудио осталось в музее", static_cast<bool>(museum.FindExhibit(audio->GetId())));
@@ -146,6 +215,9 @@ int main() {
         Attempt("Архивирование картины", [&] { return museum.ArchiveExhibit(painting->GetId()); });
         Attempt("Просмотр архивной", [&] { return painting->View(); });
         Attempt("Размещение архивной", [&] { return museum.PlaceExhibit(painting->GetId(), hall); });
+        const auto finalCounts = museum.GetStatusCounts();
+        std::cout << "Статусы после архива (создан/выставлен/архив): "
+                  << finalCounts[0] << '/' << finalCounts[1] << '/' << finalCounts[2] << '\n';
         museum.ShowCatalog();
         ShowResult("Картина в каталоге", static_cast<bool>(museum.FindExhibit(painting->GetId())));
         std::cout << "Владельцы картины: " << painting.use_count() << '\n';
@@ -171,9 +243,11 @@ int main() {
         copied = std::move(moved);
         std::cout << "Присваивание: #" << original.GetId() << " / " << original.GetCaption() << '\n';
     }
-    std::cout << "Полиморфный массив\n";
+    std::cout << "Полиморфный vector\n";
     {
-        std::unique_ptr<BaseExhibit> exhibits[] = { painting->Clone(), audio->Clone() };
+        std::vector<std::unique_ptr<BaseExhibit>> exhibits;
+        exhibits.push_back(painting->Clone());
+        exhibits.push_back(audio->Clone());
         for (const auto& exhibit : exhibits) std::cout << exhibit->Describe() << '\n';
         auto owner = std::move(exhibits[0]);
         std::cout << "Исходный unique_ptr пуст: " << !exhibits[0] << '\n';
